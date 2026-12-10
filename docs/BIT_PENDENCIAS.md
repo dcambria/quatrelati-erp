@@ -38,7 +38,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [>] **1 · Login pelo bit-auth, onda A: fundação (`.npmrc`, Dockerfile com segredo de build, módulo do SDK e migração)**
+- [/] **1 · Login pelo bit-auth, onda A: fundação (`.npmrc`, Dockerfile com segredo de build, módulo do SDK e migração)**
       Instalar o `@bureau/auth-rp` 0.1.0 do índice privado, criar o módulo único que monta o `ClienteBitAuth`
       (configuração por ambiente, `armazenamento` e `registroDeJti` em Postgres) e a migração com
       `usuarios.bit_auth_sub` (UNIQUE), `sessoes_bitauth`, o registro do fluxo e o dos `jti`. O
@@ -55,6 +55,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-14**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: alta**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhh725>
 
 - [ ] **2 · Login pelo bit-auth, onda B: rotas `entrar`, `callback`, `sair`, `backchannel-logout`, vínculo pelo `sub` e sessão no servidor**
       `GET /api/auth/entrar`, `GET /api/auth/callback` (query crua), `POST /api/auth/sair` (encerrar e
@@ -75,6 +76,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 8h · Prazo: 2026-12-15**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
+      ClickUp: <https://app.clickup.com/t/17tr6jhh726>
 
 - [ ] **3 · Login pelo bit-auth, onda C: frontend sem tokens no `localStorage`**
       Tela de login vira o botão "Entrar com bit-auth" para `/api/auth/entrar`; `AuthContext.js` lê
@@ -92,6 +94,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: médio**
+      ClickUp: <https://app.clickup.com/t/17tr6jhh727>
 
 - [ ] **4 · Login pelo bit-auth, onda D: corte em produção (lado do ERP)**
       Ajustar os usuários locais: Wilson `nivel = 'admin'` e `is_vendedor = true`; Fabricio novo
@@ -112,6 +115,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: operação · Estimativa: 2h · Prazo: 2026-12-17**
       **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 2 · Confiança: média**
       **Espera: aprovação · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: alto**
+      ClickUp: <https://app.clickup.com/t/17tr6jhh728>
 
 ## Resolvidas
 

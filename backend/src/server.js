@@ -28,13 +28,15 @@ const contatosRoutes = require('./routes/contatos');
 
 // Importar utilitários
 const seedPasswords = require('./utils/seedPasswords');
+const { getTrustProxyHops } = require('./utils/trustProxy');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Confiar em headers do proxy reverso (Nginx/Cloudflare)
-// Necessário para capturar IP real via X-Forwarded-For, X-Real-IP, etc
-app.set('trust proxy', true);
+// Confiar em exatamente 1 salto de proxy (cloudflared, atrás da Cloudflare).
+// Nunca `true`: o cliente forjaria o X-Forwarded-For e escolheria o próprio req.ip,
+// burlando os limitadores de tentativa. Ver utils/trustProxy.js.
+app.set('trust proxy', getTrustProxyHops());
 
 // Configuração do pool de conexão PostgreSQL
 const pool = new Pool({

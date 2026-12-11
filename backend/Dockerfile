@@ -14,10 +14,14 @@ WORKDIR /app
 RUN apk add --no-cache python3 make g++
 
 # Copiar arquivos de dependências
-COPY package*.json ./
+# O .npmrc só referencia ${NPM_TOKEN_BUREAU}: o valor nunca entra na imagem
+COPY package*.json .npmrc ./
 
 # Instalar todas as dependências (incluindo devDependencies para build)
-RUN npm ci
+# O token do índice privado do Bureau vem de um segredo de build (id npm_token_bureau),
+# lido só neste RUN, sem ARG e sem camada. Build: docker compose build
+RUN --mount=type=secret,id=npm_token_bureau \
+    NPM_TOKEN_BUREAU="$(cat /run/secrets/npm_token_bureau)" npm ci
 
 # -----------------------------------------------------
 # Stage 2: Builder (para produção)
@@ -78,10 +82,11 @@ WORKDIR /app
 RUN apk add --no-cache python3 make g++
 
 # Copiar arquivos de dependências
-COPY package*.json ./
+COPY package*.json .npmrc ./
 
-# Instalar todas as dependências
-RUN npm install
+# Instalar todas as dependências (token do índice do Bureau: segredo de build)
+RUN --mount=type=secret,id=npm_token_bureau \
+    NPM_TOKEN_BUREAU="$(cat /run/secrets/npm_token_bureau)" npm install
 
 # Copiar código fonte
 COPY . .

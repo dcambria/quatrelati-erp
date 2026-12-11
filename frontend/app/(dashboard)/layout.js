@@ -2,7 +2,7 @@
 
 // =====================================================
 // Layout do Dashboard
-// v1.3.0 - Fix tour guiada após primeiro acesso
+// v1.4.0 - Tour guiada ao entrar; sem modal de primeiro acesso
 // =====================================================
 
 import { useState, useEffect, useCallback } from 'react';
@@ -15,7 +15,6 @@ import { VendedorFilterProvider } from '../contexts/VendedorFilterContext';
 import Sidebar from '../components/layout/Sidebar';
 import BureauLogo from '../components/common/BureauLogo';
 import { LoadingPage } from '../components/ui/Loading';
-import FirstAccessModal from '../components/ui/FirstAccessModal';
 import GuidedTour from '../components/ui/GuidedTour';
 import { Menu } from 'lucide-react';
 
@@ -52,9 +51,7 @@ function MobileHeader() {
 function DashboardContent({ children }) {
   const { isCollapsed, isMobile } = useSidebar();
   const { user } = useAuth();
-  const [showFirstAccessModal, setShowFirstAccessModal] = useState(false);
   const [showTour, setShowTour] = useState(false);
-  const [firstAccessJustCompleted, setFirstAccessJustCompleted] = useState(false);
 
   // Verificar se deve mostrar tour (por usuário)
   const checkShouldShowTour = useCallback(() => {
@@ -63,31 +60,14 @@ function DashboardContent({ children }) {
     return !tourCompleted;
   }, [user?.id]);
 
-  // Verificar primeiro acesso quando user estiver disponível
+  // Quem ainda não fez a tour (por usuário, neste navegador) a recebe ao entrar
   useEffect(() => {
-    if (user?.primeiro_acesso) {
-      setShowFirstAccessModal(true);
-    }
-  }, [user?.primeiro_acesso]);
-
-  // Iniciar tour após primeiro acesso ser concluído
-  useEffect(() => {
-    if (firstAccessJustCompleted && user?.id) {
-      // Pequeno delay para o modal fechar suavemente
-      const timer = setTimeout(() => {
-        if (checkShouldShowTour()) {
-          setShowTour(true);
-        }
-        setFirstAccessJustCompleted(false);
-      }, 600);
-      return () => clearTimeout(timer);
-    }
-  }, [firstAccessJustCompleted, user?.id, checkShouldShowTour]);
-
-  const handleFirstAccessComplete = () => {
-    setShowFirstAccessModal(false);
-    setFirstAccessJustCompleted(true);
-  };
+    if (!user?.id) return undefined;
+    const timer = setTimeout(() => {
+      if (checkShouldShowTour()) setShowTour(true);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [user?.id, checkShouldShowTour]);
 
   const handleTourComplete = () => {
     setShowTour(false);
@@ -109,12 +89,6 @@ function DashboardContent({ children }) {
         </div>
         <BureauLogo />
       </main>
-
-      {/* Modal de primeiro acesso */}
-      <FirstAccessModal
-        isOpen={showFirstAccessModal}
-        onComplete={handleFirstAccessComplete}
-      />
 
       {/* Tour guiada */}
       <GuidedTour

@@ -370,12 +370,8 @@ export default function PedidosPage() {
       if (abaAtiva === 'orcamentos') url += `&apenas_orcamentos=true`;
       if (abaAtiva === 'cancelados') url += `&apenas_cancelados=true`;
 
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
-      const token = localStorage.getItem('accessToken');
-
-      const response = await fetch(`${API_URL}${url}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      // URL relativa: o cookie de sessão do bit-auth vai junto
+      const response = await fetch(`/api${url}`);
 
       if (!response.ok) throw new Error('Erro ao gerar PDF');
 

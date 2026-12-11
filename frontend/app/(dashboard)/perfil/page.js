@@ -2,7 +2,7 @@
 
 // =====================================================
 // Página de Perfil do Usuário
-// v1.3.0 - Refatora seção de alteração de senha
+// v1.4.0 - Senha passa a ser gerenciada no bit-auth
 // =====================================================
 
 import { useState, useEffect } from 'react';
@@ -18,7 +18,6 @@ import {
   Save,
   ExternalLink,
   Info,
-  Lock,
   Key,
 } from 'lucide-react';
 import api from '../../lib/api';
@@ -29,7 +28,6 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Gravatar from '../../components/ui/Gravatar';
-import PasswordStrength from '../../components/ui/PasswordStrength';
 
 // Lista completa de paises com bandeiras e codigos
 const PAISES = [
@@ -161,24 +159,10 @@ const profileSchema = z.object({
   telefone: z.string().optional(),
 });
 
-const passwordSchema = z.object({
-  novaSenha: z.string()
-    .min(8, 'Senha deve ter no mínimo 8 caracteres')
-    .regex(/[A-Z]/, 'Senha deve ter ao menos uma letra maiúscula')
-    .regex(/[a-z]/, 'Senha deve ter ao menos uma letra minúscula')
-    .regex(/[0-9]/, 'Senha deve ter ao menos um número'),
-  confirmarSenha: z.string(),
-}).refine((data) => data.novaSenha === data.confirmarSenha, {
-  message: 'As senhas não conferem',
-  path: ['confirmarSenha'],
-});
-
 export default function PerfilPage() {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [savingPassword, setSavingPassword] = useState(false);
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [paisSelecionado, setPaisSelecionado] = useState(PAISES[0]);
   const [telefoneLocal, setTelefoneLocal] = useState('');
 
@@ -190,18 +174,6 @@ export default function PerfilPage() {
   } = useForm({
     resolver: zodResolver(profileSchema),
   });
-
-  const {
-    register: registerPassword,
-    handleSubmit: handleSubmitPassword,
-    reset: resetPassword,
-    watch: watchPassword,
-    formState: { errors: errorsPassword },
-  } = useForm({
-    resolver: zodResolver(passwordSchema),
-  });
-
-  const watchedNovaSenha = watchPassword('novaSenha', '');
 
   useEffect(() => {
     carregarPerfil();
@@ -274,24 +246,6 @@ export default function PerfilPage() {
       toast.error(error.message || 'Erro ao salvar perfil');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const onSubmitPassword = async (data) => {
-    setSavingPassword(true);
-    try {
-      await api.put('/auth/change-password', {
-        newPassword: data.novaSenha,
-      });
-
-      toast.success('Senha alterada com sucesso');
-      resetPassword();
-      setShowPasswordForm(false);
-    } catch (error) {
-      console.error('Erro ao alterar senha:', error);
-      toast.error(error.response?.data?.error || 'Erro ao alterar senha');
-    } finally {
-      setSavingPassword(false);
     }
   };
 
@@ -480,66 +434,25 @@ export default function PerfilPage() {
         </Card>
       </div>
 
-      {/* Card de alteração de senha */}
+      {/* Senha e segurança são do bit-auth */}
       <Card className="p-6 max-w-4xl mx-auto">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-            <Key className="w-5 h-5 text-quatrelati-blue-500" />
-            Seguranca
-          </h3>
-
-          {!showPasswordForm && (
-            <Button
-              variant="outline"
-              onClick={() => setShowPasswordForm(true)}
-            >
-              <Lock className="w-4 h-4" />
-              Alterar Senha
-            </Button>
-          )}
-        </div>
-
-        {showPasswordForm && (
-          <form onSubmit={handleSubmitPassword(onSubmitPassword)} className="mt-6 space-y-6">
-            <div className="space-y-4 max-w-md">
-              <div>
-                <Input
-                  label="Nova Senha"
-                  type="password"
-                  placeholder="Digite a nova senha"
-                  error={errorsPassword.novaSenha?.message}
-                  {...registerPassword('novaSenha')}
-                />
-                <PasswordStrength password={watchedNovaSenha} />
-              </div>
-
-              <Input
-                label="Confirmar Nova Senha"
-                type="password"
-                placeholder="Confirme a nova senha"
-                error={errorsPassword.confirmarSenha?.message}
-                {...registerPassword('confirmarSenha')}
-              />
-            </div>
-
-            <div className="flex gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setShowPasswordForm(false);
-                  resetPassword();
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" loading={savingPassword}>
-                <Lock className="w-4 h-4" />
-                Salvar Nova Senha
-              </Button>
-            </div>
-          </form>
-        )}
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+          <Key className="w-5 h-5 text-quatrelati-blue-500" />
+          Seguranca
+        </h3>
+        <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+          Sua senha e a verificação em duas etapas são gerenciadas no bit-auth, o mesmo login
+          usado nos demais sistemas do Bureau.
+        </p>
+        <a
+          href="https://auth.bureau-it.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-quatrelati-blue-600 dark:text-quatrelati-blue-400 hover:underline"
+        >
+          <ExternalLink className="w-4 h-4" />
+          Gerenciar conta no bit-auth
+        </a>
       </Card>
     </div>
   );

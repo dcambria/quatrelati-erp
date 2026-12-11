@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import api from '../lib/api';
 
 const AuthContext = createContext({});
@@ -9,22 +8,15 @@ const AuthContext = createContext({});
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const router = useRouter();
 
+  // A sessão mora no servidor (cookie HttpOnly do bit-auth): o navegador só pergunta quem é
   const loadUser = useCallback(async () => {
     try {
-      const token = localStorage.getItem('accessToken');
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
       const response = await api.get('/auth/me');
       setUser(response.data.user);
     } catch (error) {
-      console.error('Erro ao carregar usuário:', error);
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+      // 401 = sem sessão; a tela de login cuida do resto
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -34,50 +26,18 @@ export function AuthProvider({ children }) {
     loadUser();
   }, [loadUser]);
 
-  const login = async (email, password) => {
-    const response = await api.post('/auth/login', { email, password });
-    const { user: userData, accessToken, refreshToken } = response.data;
-
-    localStorage.setItem('accessToken', accessToken);
-    localStorage.setItem('refreshToken', refreshToken);
-
-    setUser(userData);
-    router.push('/');
-
-    return userData;
-  };
-
+  // Logout: o servidor encerra a sessão e devolve a URL do end-session do bit-auth.
+  // Navegação de topo (nunca fetch): o IdP precisa receber o cookie dele.
   const logout = async () => {
+    let destino = '/login';
     try {
-      const refreshToken = localStorage.getItem('refreshToken');
-      await api.post('/auth/logout', { refreshToken });
+      const response = await api.post('/auth/sair', {});
+      if (response.data.redirect) destino = response.data.redirect;
     } catch (error) {
       console.error('Erro no logout:', error);
-    } finally {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      setUser(null);
-      router.push('/login');
     }
-  };
-
-  const refreshAccessToken = async () => {
-    try {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) {
-        throw new Error('No refresh token');
-      }
-
-      const response = await api.post('/auth/refresh', { refreshToken });
-      const { accessToken } = response.data;
-
-      localStorage.setItem('accessToken', accessToken);
-      return accessToken;
-    } catch (error) {
-      console.error('Erro ao renovar token:', error);
-      await logout();
-      throw error;
-    }
+    setUser(null);
+    window.location.assign(destino);
   };
 
   const isAdmin = user?.nivel === 'admin' || user?.nivel === 'superadmin';
@@ -94,11 +54,9 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
-        setUser, // Expõe setUser para atualização do estado (ex: FirstAccessModal)
+        setUser, // Expõe setUser para atualização do estado (ex: edição do perfil)
         loading,
-        login,
         logout,
-        refreshAccessToken,
         isAuthenticated: !!user,
         isAdmin,
         isSuperAdmin,

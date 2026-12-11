@@ -412,7 +412,7 @@ router.get('/empresa', async (req, res) => {
             LEFT JOIN pedidos p ON p.created_by = u.id
                 AND EXTRACT(MONTH FROM p.data_entrega) = $1
                 AND EXTRACT(YEAR FROM p.data_entrega) = $2
-            WHERE u.nivel = 'vendedor' AND u.ativo = true
+            WHERE u.is_vendedor = true AND u.ativo = true
             GROUP BY u.id, u.nome, u.email
             ORDER BY valor_total DESC
         `, [mesAtual, anoAtual]);

@@ -57,7 +57,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhh725>
 
-- [ ] **2 · Login pelo bit-auth, onda B: rotas `entrar`, `callback`, `sair`, `backchannel-logout`, vínculo pelo `sub` e sessão no servidor**
+- [/] **2 · Login pelo bit-auth, onda B: rotas `entrar`, `callback`, `sair`, `backchannel-logout`, vínculo pelo `sub` e sessão no servidor**
       `GET /api/auth/entrar`, `GET /api/auth/callback` (query crua), `POST /api/auth/sair` (encerrar e
       redirecionar ao `montarLogout`), `POST /api/auth/backchannel-logout`; o `authMiddleware` passa a ler
       o cookie, revalidar a sessão (só `revogada` derruba; `indeterminada` nunca) e popular `req.userId`,

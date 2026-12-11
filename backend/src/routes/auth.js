@@ -10,6 +10,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { loginValidation } = require('../middleware/validation');
 const { authMiddleware } = require('../middleware/auth');
+const { legacyAtivo } = require('../services/bitAuth');
 const { logActivity } = require('../middleware/activityLog');
 const { getRealIP, getCountryFromIP } = require('../utils/ipUtils');
 const {
@@ -39,6 +40,23 @@ if (twilioConfigured) {
 } else {
     console.log('[TWILIO] Credenciais não configuradas - recuperação via WhatsApp desabilitada');
 }
+
+// Login antigo (senha, link mágico, WhatsApp): só com AUTH_LEGACY=1, ou enquanto o bit-auth
+// não estiver configurado. Depois do corte, as rotas respondem 404.
+router.use(
+    [
+        '/login',
+        '/refresh',
+        '/forgot-password',
+        '/verify-magic-link',
+        '/set-initial-password',
+        '/change-password',
+        '/forgot-password-whatsapp',
+        '/verify-whatsapp-code',
+        '/reset-password',
+    ],
+    (req, res, next) => (legacyAtivo() ? next() : res.status(404).json({ error: 'Login local desativado' }))
+);
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;

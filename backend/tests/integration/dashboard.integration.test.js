@@ -600,6 +600,22 @@ describe('Dashboard Routes Integration', () => {
         });
     });
 
+    describe('GET /api/dashboard/empresa - quadro de vendas por is_vendedor', () => {
+        it('lista vendedores pela marca is_vendedor, não pelo nível (admin que vende aparece)', async () => {
+            mockPool.query.mockResolvedValue({ rows: [{ nivel: 'admin' }], rowCount: 1 });
+
+            await request(app)
+                .get('/api/dashboard/empresa')
+                .set('Authorization', `Bearer ${adminToken}`);
+
+            const consultas = mockPool.query.mock.calls.map(([sql]) => String(sql));
+            const quadro = consultas.find((sql) => sql.includes('vendedor_id') && sql.includes('FROM usuarios u'));
+            expect(quadro).toBeDefined();
+            expect(quadro).toContain('u.is_vendedor = true');
+            expect(quadro).not.toContain("u.nivel = 'vendedor'");
+        });
+    });
+
     describe('GET /api/dashboard/empresa - erros adicionais', () => {
         it('deve retornar 500 em caso de erro no banco', async () => {
             mockPool.query.mockRejectedValueOnce(new Error('DB Error'));

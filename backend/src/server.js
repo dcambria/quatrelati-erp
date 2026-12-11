@@ -15,6 +15,7 @@ const { errorLogMiddleware, globalErrorHandler } = require('./middleware/errorLo
 
 // Importar rotas
 const authRoutes = require('./routes/auth');
+const bitAuthRoutes = require('./routes/bitAuth')();
 const pedidosRoutes = require('./routes/pedidos');
 const clientesRoutes = require('./routes/clientes');
 const produtosRoutes = require('./routes/produtos');
@@ -79,6 +80,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Rotas da API
+app.use('/api/auth', bitAuthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/pedidos', pedidosRoutes);
 app.use('/api/clientes', clientesRoutes);

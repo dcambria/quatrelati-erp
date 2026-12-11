@@ -96,7 +96,78 @@ const criarBitAuth = async (pool, env = process.env) => {
     );
 };
 
+/**
+ * O bit-auth está configurado neste ambiente? (as cinco variáveis presentes)
+ */
+const bitAuthConfigurado = (env = process.env) => VARIAVEIS.every((nome) => Boolean(env[nome]));
+
+/**
+ * O login antigo (senha, link mágico, WhatsApp, JWT Bearer) segue valendo?
+ * Só com AUTH_LEGACY=1 — ou enquanto o bit-auth não está configurado, porque aí não
+ * há outro jeito de entrar e um deploy antes do corte não pode trancar ninguém.
+ */
+const legacyAtivo = (env = process.env) => env.AUTH_LEGACY === '1' || !bitAuthConfigurado(env);
+
+// Um cliente por processo. A promessa é guardada para duas requisições simultâneas
+// não montarem dois clientes.
+let clientePromise = null;
+const obterBitAuth = (pool, env = process.env) => {
+    if (!clientePromise) {
+        clientePromise = criarBitAuth(pool, env).catch((erro) => {
+            clientePromise = null; // tenta de novo na próxima requisição
+            throw erro;
+        });
+    }
+    return clientePromise;
+};
+const reiniciarBitAuth = () => {
+    clientePromise = null;
+};
+
+/**
+ * Acha o usuário local de quem acabou de entrar no bit-auth.
+ * A chave é o sub. No primeiro login, casa pelo e-mail só com email_verified === true
+ * (booleano estrito, G4) e grava o sub; dali em diante só o sub vale.
+ * @returns {Promise<{usuario?: Object, motivo?: string}>}
+ */
+const vincularUsuario = async (pool, claims) => {
+    const sub = typeof claims.sub === 'string' ? claims.sub : null;
+    if (!sub) return { motivo: 'sem_sub' };
+
+    const campos = 'id, nome, email, nivel, ativo';
+
+    const porSub = await pool.query(
+        `SELECT ${campos} FROM usuarios WHERE bit_auth_sub = $1`,
+        [sub]
+    );
+    if (porSub.rows.length > 0) {
+        const usuario = porSub.rows[0];
+        return usuario.ativo ? { usuario } : { motivo: 'inativo' };
+    }
+
+    if (claims.email_verified !== true || typeof claims.email !== 'string') {
+        return { motivo: 'email_nao_verificado' };
+    }
+
+    // O UPDATE condicional (bit_auth_sub IS NULL) impede trocar o vínculo de quem já tem outro sub
+    const vinculo = await pool.query(
+        `UPDATE usuarios SET bit_auth_sub = $1, updated_at = CURRENT_TIMESTAMP
+          WHERE LOWER(email) = LOWER($2) AND bit_auth_sub IS NULL AND ativo = true
+          RETURNING ${campos}`,
+        [sub, claims.email]
+    );
+    if (vinculo.rows.length > 0) return { usuario: vinculo.rows[0] };
+
+    return { motivo: 'sem_usuario' };
+};
+
 module.exports = {
+    carregarSdk,
+    bitAuthConfigurado,
+    legacyAtivo,
+    obterBitAuth,
+    reiniciarBitAuth,
+    vincularUsuario,
     VARIAVEIS,
     lerConfiguracao,
     criarArmazenamento,

@@ -168,7 +168,7 @@ const criarRotasBitAuth = ({ obterCliente = obterBitAuth } = {}) => {
                 try {
                     aviso = await cliente.validarAvisoDeLogout(req.body && req.body.logout_token);
                 } catch (err) {
-                    if (err instanceof ErroDeValidacao) return res.sendStatus(400);
+                    if (err instanceof ErroDeValidacao) return res.status(400).json({ error: 'invalid_request' });
                     throw err;
                 }
                 const derrubadas = await criarSessoes(req.db).removerPorAviso(aviso);

@@ -568,4 +568,66 @@ describe('Logs Routes Integration', () => {
             expect(response.status).toBe(500);
         });
     });
+    describe('GET /api/logs/export', () => {
+        it('exporta o log inteiro em CSV para superadmin', async () => {
+            mockPool.query.mockResolvedValueOnce({
+                rows: [{
+                    id: 1, user_nome: 'Admin', user_nivel: 'superadmin', action: 'criar',
+                    entity: 'pedido', entity_id: 5, entity_name: 'PED-1', details: { a: 1 },
+                    ip_address: '1.1.1.1', user_agent: 'Chrome', created_at: new Date('2026-12-12T12:00:00Z')
+                }],
+                rowCount: 1
+            });
+
+            const response = await request(app)
+                .get('/api/logs/export?action=criar')
+                .set('Authorization', `Bearer ${superadminToken}`);
+
+            expect(response.status).toBe(200);
+            expect(response.headers['content-type']).toMatch(/text\/csv/);
+            expect(response.headers['content-disposition']).toMatch(/attachment; filename="atividades-/);
+            expect(response.text).toContain('Data/hora,Ação,Usuário');
+            expect(response.text).toContain('criar');
+            // filtro vai como parâmetro, nunca concatenado
+            expect(mockPool.query.mock.calls[0][1]).toEqual(['criar']);
+        });
+
+        it('nega para admin comum', async () => {
+            const response = await request(app)
+                .get('/api/logs/export')
+                .set('Authorization', `Bearer ${adminToken}`);
+            expect(response.status).toBe(403);
+        });
+
+        it('exige autenticação', async () => {
+            const response = await request(app).get('/api/logs/export');
+            expect(response.status).toBe(401);
+        });
+    });
+
+    describe('GET /api/logs/errors/export', () => {
+        it('exporta o log de erros em CSV com filtro de endpoint', async () => {
+            mockPool.query.mockResolvedValueOnce({
+                rows: [{ error_type: 'ValidationError', error_message: 'CNPJ inválido', method: 'POST', endpoint: '/api/clientes', created_at: new Date() }],
+                rowCount: 1
+            });
+
+            const response = await request(app)
+                .get('/api/logs/errors/export?endpoint=clientes')
+                .set('Authorization', `Bearer ${superadminToken}`);
+
+            expect(response.status).toBe(200);
+            expect(response.headers['content-disposition']).toMatch(/filename="erros-/);
+            expect(response.text).toContain('CNPJ inválido');
+            expect(mockPool.query.mock.calls[0][1]).toEqual(['%clientes%']);
+        });
+
+        it('nega para admin comum', async () => {
+            const response = await request(app)
+                .get('/api/logs/errors/export')
+                .set('Authorization', `Bearer ${adminToken}`);
+            expect(response.status).toBe(403);
+        });
+    });
+
 });

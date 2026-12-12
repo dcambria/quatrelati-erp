@@ -2,7 +2,7 @@
 
 // =====================================================
 // Página de Usuários
-// v1.7.0 - Campo is_vendedor para identificar vendedores
+// v2.0.0 - Sem senha, convite nem reset de tour: o acesso é pelo bit-auth
 // =====================================================
 
 import { useState, useEffect } from 'react';
@@ -21,9 +21,7 @@ import {
   User,
   Mail,
   Phone,
-  Send,
   Lock,
-  RotateCcw,
   Clock,
   Briefcase,
 } from 'lucide-react';
@@ -40,14 +38,11 @@ import Modal from '../../components/ui/Modal';
 import Loading from '../../components/ui/Loading';
 import Gravatar from '../../components/ui/Gravatar';
 import PhoneInput from '../../components/ui/PhoneInput';
-import PasswordStrength from '../../components/ui/PasswordStrength';
-import { senhaForteOpcionalSchema } from '../../lib/validations';
 
 const usuarioSchema = z.object({
   nome: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
   email: z.string().email('Email inválido'),
   telefone: z.string().optional(),
-  senha: senhaForteOpcionalSchema,
   nivel: z.string().min(1, 'Nível é obrigatório'),
 });
 
@@ -66,7 +61,6 @@ export default function UsuariosPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUsuario, setEditingUsuario] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [sendingInvite, setSendingInvite] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   // Admin ou superadmin pode acessar
@@ -77,13 +71,10 @@ export default function UsuariosPage() {
     handleSubmit,
     reset,
     control,
-    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(usuarioSchema),
   });
-
-  const watchedPassword = watch('senha', '');
 
   // Verifica se pode editar/excluir um usuário
   const canEditUser = (usuario) => {
@@ -125,7 +116,6 @@ export default function UsuariosPage() {
         nome: usuario.nome || '',
         email: usuario.email || '',
         telefone: usuario.telefone || '',
-        senha: '',
         nivel: usuario.nivel || 'vendedor',
       });
     } else {
@@ -134,7 +124,6 @@ export default function UsuariosPage() {
         nome: '',
         email: '',
         telefone: '',
-        senha: '',
         nivel: 'vendedor',
       });
     }
@@ -157,19 +146,10 @@ export default function UsuariosPage() {
         nivel: data.nivel,
       };
 
-      if (data.senha) {
-        payload.senha = data.senha;
-      }
-
       if (editingUsuario) {
         await api.put(`/usuarios/${editingUsuario.id}`, payload);
         toast.success('Usuário atualizado com sucesso');
       } else {
-        if (!data.senha) {
-          toast.error('Senha é obrigatória para novos usuários');
-          setSaving(false);
-          return;
-        }
         await api.post('/usuarios', payload);
         toast.success('Usuário criado com sucesso');
       }
@@ -181,38 +161,6 @@ export default function UsuariosPage() {
       toast.error(error.message || 'Erro ao salvar usuário');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const enviarConvite = async (data) => {
-    setSendingInvite(true);
-    try {
-      const payload = {
-        nome: data.nome,
-        email: data.email,
-        nivel: data.nivel,
-      };
-
-      await api.post('/usuarios/invite', payload);
-      toast.success('Convite enviado com sucesso');
-
-      fecharModal();
-      carregarUsuarios();
-    } catch (error) {
-      console.error('Erro ao enviar convite:', error);
-      toast.error(error.message || 'Erro ao enviar convite');
-    } finally {
-      setSendingInvite(false);
-    }
-  };
-
-  const reenviarConvite = async (usuario) => {
-    try {
-      await api.post(`/usuarios/${usuario.id}/invite`);
-      toast.success('Convite reenviado com sucesso');
-    } catch (error) {
-      console.error('Erro ao reenviar convite:', error);
-      toast.error(error.message || 'Erro ao reenviar convite');
     }
   };
 
@@ -237,16 +185,6 @@ export default function UsuariosPage() {
     } catch (error) {
       console.error('Erro ao alterar status de vendedor:', error);
       toast.error(error.message || 'Erro ao alterar status de vendedor');
-    }
-  };
-
-  const resetarTour = async (usuario) => {
-    try {
-      await api.post(`/usuarios/${usuario.id}/reset-tour`);
-      toast.success(`Tour guiada resetada para ${usuario.nome}`);
-    } catch (error) {
-      console.error('Erro ao resetar tour:', error);
-      toast.error(error.message || 'Erro ao resetar tour guiada');
     }
   };
 
@@ -362,15 +300,6 @@ export default function UsuariosPage() {
                   <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                     <Mail className="w-4 h-4 flex-shrink-0" />
                     <span className="truncate flex-1">{usuario.email}</span>
-                    {!isCurrentUser && usuario.ativo && (
-                      <button
-                        onClick={() => reenviarConvite(usuario)}
-                        className="p-1.5 hover:bg-quatrelati-blue-100 dark:hover:bg-quatrelati-blue-900/30 rounded-lg transition-colors text-quatrelati-blue-600"
-                        title="Reenviar email de acesso"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                      </button>
-                    )}
                   </div>
                   {usuario.telefone && (
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
@@ -430,18 +359,6 @@ export default function UsuariosPage() {
                       >
                         <Briefcase className="w-4 h-4" />
                       </Button>
-                      {/* Botão resetar tour - apenas superadmin */}
-                      {isSuperAdmin && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="bg-purple-50 border-purple-200 text-purple-600 hover:bg-purple-100 dark:bg-purple-900/20 dark:border-purple-800 dark:hover:bg-purple-900/30"
-                          onClick={() => resetarTour(usuario)}
-                          title="Resetar tour guiada"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                        </Button>
-                      )}
                     </>
                   ) : isCurrentUser ? (
                     <>
@@ -454,17 +371,6 @@ export default function UsuariosPage() {
                         <Edit2 className="w-4 h-4" />
                         Editar
                       </Button>
-                      {isSuperAdmin && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="bg-purple-50 border-purple-200 text-purple-600 hover:bg-purple-100 dark:bg-purple-900/20 dark:border-purple-800 dark:hover:bg-purple-900/30"
-                          onClick={() => resetarTour(usuario)}
-                          title="Resetar tour guiada"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                        </Button>
-                      )}
                     </>
                   ) : (
                     <div className="flex-1 flex items-center justify-center gap-2 text-sm text-gray-400">
@@ -490,23 +396,9 @@ export default function UsuariosPage() {
             <Button variant="ghost" type="button" onClick={fecharModal}>
               Cancelar
             </Button>
-            {!editingUsuario && (
-              <Button
-                type="button"
-                variant="outline"
-                loading={sendingInvite}
-                onClick={handleSubmit(enviarConvite)}
-                className="text-quatrelati-blue-600 border-quatrelati-blue-300 hover:bg-quatrelati-blue-50"
-              >
-                <Send className="w-4 h-4 mr-1" />
-                Enviar Convite
-              </Button>
-            )}
-            {editingUsuario && (
-              <Button type="submit" form="usuario-form" loading={saving}>
-                Salvar
-              </Button>
-            )}
+            <Button type="submit" form="usuario-form" loading={saving}>
+              {editingUsuario ? 'Salvar' : 'Criar usuário'}
+            </Button>
           </div>
         }
       >
@@ -538,22 +430,11 @@ export default function UsuariosPage() {
             )}
           />
 
-          {editingUsuario && (
-            <div>
-              <Input
-                label="Nova Senha (deixe em branco para manter)"
-                type="password"
-                error={errors.senha?.message}
-                {...register('senha')}
-              />
-              <PasswordStrength password={watchedPassword} />
-            </div>
-          )}
-
           {!editingUsuario && (
             <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
               <p className="text-xs text-blue-700 dark:text-blue-300">
-                <strong>Dica:</strong> Ao enviar convite, o usuário receberá um email para configurar sua própria senha.
+                <strong>Dica:</strong> A pessoa entra pelo bit-auth com este e-mail. Se ela ainda não tem conta
+                no bit-auth, peça o cadastro lá antes do primeiro acesso.
               </p>
             </div>
           )}

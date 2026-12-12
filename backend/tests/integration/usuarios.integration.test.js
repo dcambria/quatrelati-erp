@@ -3,15 +3,7 @@
 // =====================================================
 
 const request = require('supertest');
-const bcrypt = require('bcryptjs');
 const { createTestApp, createMockPool, generateTestToken, testData } = require('../testHelper');
-
-// Mock do emailService - deve vir ANTES de importar as rotas
-jest.mock('../../src/services/emailService', () => ({
-    sendMagicLinkEmail: jest.fn().mockResolvedValue({ messageId: 'test-message-id' }),
-    sendPasswordResetEmail: jest.fn().mockResolvedValue({ messageId: 'test-message-id' }),
-    sendInviteEmail: jest.fn().mockResolvedValue({ messageId: 'test-message-id' }),
-}));
 
 const usuariosRoutes = require('../../src/routes/usuarios');
 
@@ -168,7 +160,6 @@ describe('Usuarios Routes Integration', () => {
                 .send({
                     nome: 'Novo Usuário',
                     email: 'novo@bureau-it.com',
-                    senha: 'Senha123!',
                     nivel: 'vendedor'
                 });
 
@@ -188,7 +179,6 @@ describe('Usuarios Routes Integration', () => {
                 .send({
                     nome: 'Duplicado',
                     email: 'existente@bureau-it.com',
-                    senha: 'Senha123!'
                 });
 
             expect(response.status).toBe(400);
@@ -328,129 +318,6 @@ describe('Usuarios Routes Integration', () => {
         });
     });
 
-    describe('POST /api/usuarios/:id/invite', () => {
-        it('deve enviar convite para usuário existente', async () => {
-            // Mock para buscar usuário
-            mockPool.query.mockResolvedValueOnce({
-                rows: [{ id: 2, nome: 'Vendedor', email: 'vendedor@bureau-it.com', ativo: true }],
-                rowCount: 1
-            });
-            // Mock para inserir magic link
-            mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
-
-            const response = await request(app)
-                .post('/api/usuarios/2/invite')
-                .set('Authorization', `Bearer ${superadminToken}`);
-
-            expect(response.status).toBe(200);
-            expect(response.body).toHaveProperty('message');
-        });
-
-        it('deve rejeitar convite para usuário inativo', async () => {
-            mockPool.query.mockResolvedValueOnce({
-                rows: [{ id: 2, nome: 'Vendedor', email: 'vendedor@bureau-it.com', ativo: false }],
-                rowCount: 1
-            });
-
-            const response = await request(app)
-                .post('/api/usuarios/2/invite')
-                .set('Authorization', `Bearer ${superadminToken}`);
-
-            expect(response.status).toBe(400);
-        });
-
-        it('deve retornar 404 para usuário inexistente', async () => {
-            mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
-
-            const response = await request(app)
-                .post('/api/usuarios/999/invite')
-                .set('Authorization', `Bearer ${superadminToken}`);
-
-            expect(response.status).toBe(404);
-        });
-    });
-
-    describe('POST /api/usuarios/invite', () => {
-        it('deve criar usuário e enviar convite', async () => {
-            // Mock para verificar email
-            mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
-            // Mock para criar usuário
-            mockPool.query.mockResolvedValueOnce({
-                rows: [{ id: 3, nome: 'Novo', email: 'novo@bureau-it.com', nivel: 'vendedor', ativo: true }],
-                rowCount: 1
-            });
-            // Mock para inserir magic link
-            mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
-
-            const response = await request(app)
-                .post('/api/usuarios/invite')
-                .set('Authorization', `Bearer ${superadminToken}`)
-                .send({
-                    nome: 'Novo Usuário',
-                    email: 'novo@bureau-it.com'
-                });
-
-            expect(response.status).toBe(201);
-            expect(response.body).toHaveProperty('usuario');
-        });
-
-        it('deve rejeitar email duplicado', async () => {
-            mockPool.query.mockResolvedValueOnce({
-                rows: [{ id: 1 }],
-                rowCount: 1
-            });
-
-            const response = await request(app)
-                .post('/api/usuarios/invite')
-                .set('Authorization', `Bearer ${superadminToken}`)
-                .send({
-                    nome: 'Duplicado',
-                    email: 'existente@bureau-it.com'
-                });
-
-            expect(response.status).toBe(400);
-        });
-
-        it('deve validar nome', async () => {
-            const response = await request(app)
-                .post('/api/usuarios/invite')
-                .set('Authorization', `Bearer ${superadminToken}`)
-                .send({
-                    nome: 'A',
-                    email: 'test@bureau-it.com'
-                });
-
-            expect(response.status).toBe(400);
-        });
-
-        it('deve validar email', async () => {
-            const response = await request(app)
-                .post('/api/usuarios/invite')
-                .set('Authorization', `Bearer ${superadminToken}`)
-                .send({
-                    nome: 'Teste',
-                    email: 'invalido'
-                });
-
-            expect(response.status).toBe(400);
-        });
-
-        it('deve retornar 500 em caso de erro no banco', async () => {
-            mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
-            mockPool.query.mockRejectedValueOnce(new Error('DB Error'));
-
-            const response = await request(app)
-                .post('/api/usuarios/invite')
-                .set('Authorization', `Bearer ${superadminToken}`)
-                .send({
-                    nome: 'Novo Usuário',
-                    email: 'novo@bureau-it.com'
-                });
-
-            expect(response.status).toBe(500);
-        });
-    });
-
     describe('GET /api/usuarios - erros adicionais', () => {
         it('deve retornar 500 em caso de erro no banco', async () => {
             mockPool.query.mockRejectedValueOnce(new Error('DB Error'));
@@ -485,7 +352,6 @@ describe('Usuarios Routes Integration', () => {
                 .send({
                     nome: 'Novo Usuário',
                     email: 'novo@bureau-it.com',
-                    senha: 'Senha123!'
                 });
 
             expect(response.status).toBe(500);
@@ -523,40 +389,6 @@ describe('Usuarios Routes Integration', () => {
             expect(response.body.error).toBe('Email já cadastrado');
         });
 
-        it('deve atualizar senha', async () => {
-            // Mock para buscar usuário atual
-            mockPool.query.mockResolvedValueOnce({
-                rows: [{
-                    id: 2,
-                    nome: 'Vendedor',
-                    email: 'vendedor@bureau-it.com',
-                    nivel: 'vendedor',
-                    senha_hash: 'hash'
-                }],
-                rowCount: 1
-            });
-            // Mock para atualizar
-            mockPool.query.mockResolvedValueOnce({
-                rows: [{
-                    id: 2,
-                    nome: 'Vendedor',
-                    email: 'vendedor@bureau-it.com',
-                    nivel: 'vendedor'
-                }],
-                rowCount: 1
-            });
-
-            const response = await request(app)
-                .put('/api/usuarios/2')
-                .set('Authorization', `Bearer ${superadminToken}`)
-                .send({
-                    nome: 'Vendedor',
-                    senha: 'NovaSenha123!'
-                });
-
-            expect(response.status).toBe(200);
-        });
-
         it('deve retornar 500 em caso de erro no banco', async () => {
             mockPool.query.mockRejectedValueOnce(new Error('DB Error'));
 
@@ -581,15 +413,4 @@ describe('Usuarios Routes Integration', () => {
         });
     });
 
-    describe('POST /api/usuarios/:id/invite - erros adicionais', () => {
-        it('deve retornar 500 em caso de erro no banco', async () => {
-            mockPool.query.mockRejectedValueOnce(new Error('DB Error'));
-
-            const response = await request(app)
-                .post('/api/usuarios/2/invite')
-                .set('Authorization', `Bearer ${superadminToken}`);
-
-            expect(response.status).toBe(500);
-        });
-    });
 });

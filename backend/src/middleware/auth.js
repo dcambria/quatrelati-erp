@@ -1,54 +1,7 @@
 // =====================================================
-// Middleware de Autenticação JWT
-// v1.1.0 - Removido fallback inseguro do JWT_SECRET
+// Middleware de Autenticação
+// v2.0.0 - Sessão do bit-auth; o JWT do login antigo saiu
 // =====================================================
-
-const jwt = require('jsonwebtoken');
-
-// JWT_SECRET deve ser definido no .env - sem fallback por segurança
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-    console.error('[AUTH] ERRO CRÍTICO: JWT_SECRET não definido no .env');
-    console.error('[AUTH] A aplicação não pode funcionar sem JWT_SECRET configurado.');
-    process.exit(1);
-}
-
-/**
- * Autenticação legada: token JWT no cabeçalho Authorization (login antigo)
- */
-const authLegado = (req, res, next) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader) {
-        return res.status(401).json({ error: 'Token não fornecido' });
-    }
-
-    const parts = authHeader.split(' ');
-
-    if (parts.length !== 2) {
-        return res.status(401).json({ error: 'Token malformado' });
-    }
-
-    const [scheme, token] = parts;
-
-    if (!/^Bearer$/i.test(scheme)) {
-        return res.status(401).json({ error: 'Token malformado' });
-    }
-
-    try {
-        const decoded = jwt.verify(token, JWT_SECRET);
-        req.userId = decoded.id;
-        req.userEmail = decoded.email;
-        req.userNivel = decoded.nivel;
-        return next();
-    } catch (err) {
-        if (err.name === 'TokenExpiredError') {
-            return res.status(401).json({ error: 'Token expirado' });
-        }
-        return res.status(401).json({ error: 'Token inválido' });
-    }
-};
 
 /**
  * Autenticação pela sessão do bit-auth (cookie opaco -> sessão no servidor).
@@ -133,15 +86,12 @@ const authBitAuth = async (req, res, next) => {
 };
 
 /**
- * Middleware de autenticação
- * Cookie de sessão do bit-auth primeiro; o JWT Bearer só vale enquanto o login antigo estiver ativo.
+ * Middleware de autenticação: só a sessão do bit-auth (cookie bitauth_sessao).
  */
 const authMiddleware = (req, res, next) => {
     const { COOKIE_SESSAO, lerCookies } = require('../utils/cookies');
-    const { legacyAtivo } = require('../services/bitAuth');
 
     if (lerCookies(req)[COOKIE_SESSAO]) return authBitAuth(req, res, next);
-    if (legacyAtivo()) return authLegado(req, res, next); // mantém as mensagens 401 de antes
     return res.status(401).json({ error: 'Não autenticado' });
 };
 

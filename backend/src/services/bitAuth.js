@@ -101,13 +101,6 @@ const criarBitAuth = async (pool, env = process.env) => {
  */
 const bitAuthConfigurado = (env = process.env) => VARIAVEIS.every((nome) => Boolean(env[nome]));
 
-/**
- * O login antigo (senha, link mágico, WhatsApp, JWT Bearer) segue valendo?
- * Só com AUTH_LEGACY=1 — ou enquanto o bit-auth não está configurado, porque aí não
- * há outro jeito de entrar e um deploy antes do corte não pode trancar ninguém.
- */
-const legacyAtivo = (env = process.env) => env.AUTH_LEGACY === '1' || !bitAuthConfigurado(env);
-
 // Um cliente por processo. A promessa é guardada para duas requisições simultâneas
 // não montarem dois clientes.
 let clientePromise = null;
@@ -164,7 +157,6 @@ const vincularUsuario = async (pool, claims) => {
 module.exports = {
     carregarSdk,
     bitAuthConfigurado,
-    legacyAtivo,
     obterBitAuth,
     reiniciarBitAuth,
     vincularUsuario,

@@ -8,7 +8,6 @@ const {
     isValidCNPJorCPF,
     isValidCEP,
     isValidHorario,
-    isStrongPassword,
     isValidPhone
 } = require('../../src/middleware/validation');
 
@@ -166,39 +165,6 @@ describe('Validation Helper Functions', () => {
         });
     });
 
-    describe('isStrongPassword', () => {
-        it('deve aceitar senha forte', () => {
-            expect(isStrongPassword('Senha123!')).toBe(true);
-            expect(isStrongPassword('MinhaS3nha@Forte')).toBe(true);
-            expect(isStrongPassword('Teste_123')).toBe(true);
-        });
-
-        it('deve rejeitar senha sem maiúscula', () => {
-            expect(isStrongPassword('senha123!')).toBe(false);
-        });
-
-        it('deve rejeitar senha sem número', () => {
-            expect(isStrongPassword('SenhaForte!')).toBe(false);
-        });
-
-        it('deve rejeitar senha sem caractere especial', () => {
-            expect(isStrongPassword('Senha123')).toBe(false);
-        });
-
-        it('deve rejeitar senha curta (menos de 8 caracteres)', () => {
-            expect(isStrongPassword('Se1!')).toBe(false);
-            expect(isStrongPassword('Aa1!aaa')).toBe(false);
-        });
-
-        it('deve rejeitar senha vazia', () => {
-            expect(isStrongPassword('')).toBe(false);
-        });
-
-        it('deve rejeitar senha nula', () => {
-            expect(isStrongPassword(null)).toBe(false);
-        });
-    });
-
     describe('isValidPhone', () => {
         it('deve aceitar telefone brasileiro válido', () => {
             expect(isValidPhone('11999999999')).toBe(true);
@@ -240,7 +206,7 @@ describe('Validation Middleware Integration', () => {
     const express = require('express');
     const {
         validate,
-        loginValidation,
+        usuarioValidation,
         pedidoValidation,
         pedidoUpdateValidation,
         clienteValidation
@@ -255,25 +221,25 @@ describe('Validation Middleware Integration', () => {
 
     describe('validate middleware', () => {
         it('deve chamar next quando não houver erros', async () => {
-            app.post('/test', loginValidation, (req, res) => {
+            app.post('/test', usuarioValidation, (req, res) => {
                 res.json({ success: true });
             });
 
             const response = await request(app)
                 .post('/test')
-                .send({ email: 'test@bureau-it.com', password: '123456' });
+                .send({ nome: 'Ana Souza', email: 'ana@bureau-it.com' });
 
             expect(response.status).toBe(200);
         });
 
         it('deve retornar 400 quando houver erros de validação', async () => {
-            app.post('/test', loginValidation, (req, res) => {
+            app.post('/test', usuarioValidation, (req, res) => {
                 res.json({ success: true });
             });
 
             const response = await request(app)
                 .post('/test')
-                .send({ email: 'invalid', password: '' });
+                .send({ nome: '', email: 'invalid' });
 
             expect(response.status).toBe(400);
             expect(response.body.error).toBe('Dados inválidos');
@@ -464,14 +430,6 @@ describe('Usuario Update Validation', () => {
         app.put('/test', usuarioUpdateValidation, (req, res) => {
             res.json({ success: true });
         });
-    });
-
-    it('deve rejeitar senha fraca no update', async () => {
-        const response = await request(app)
-            .put('/test')
-            .send({ senha: 'fraca' });
-
-        expect(response.status).toBe(400);
     });
 
     it('deve aceitar update sem senha', async () => {

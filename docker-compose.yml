@@ -31,8 +31,11 @@ services:
       NODE_ENV: development
       PORT: 3001
       DATABASE_URL: postgres://${DB_USER:-quatrelati}:${DB_PASSWORD:-dev_password_change_me}@postgres:5432/${DB_NAME:-quatrelati_pedidos}
-      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_me}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev_jwt_refresh_secret_change_me}
+      BIT_AUTH_ISSUER: ${BIT_AUTH_ISSUER}
+      BIT_AUTH_CLIENT_ID: ${BIT_AUTH_CLIENT_ID}
+      BIT_AUTH_CLIENT_SECRET: ${BIT_AUTH_CLIENT_SECRET}
+      BIT_AUTH_REDIRECT_URI: ${BIT_AUTH_REDIRECT_URI}
+      BIT_AUTH_POST_LOGOUT_URI: ${BIT_AUTH_POST_LOGOUT_URI}
       CORS_ORIGIN: http://localhost:3002
       # AWS S3 (opcional - para upload de imagens)
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}

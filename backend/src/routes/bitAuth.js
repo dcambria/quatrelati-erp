@@ -13,6 +13,9 @@ const {
 } = require('../services/bitAuth');
 const { criarSessoes } = require('../services/bitAuthSessoes');
 const { COOKIE_SESSAO, COOKIE_FLUXO, lerCookies, opcoesDeCookie } = require('../utils/cookies');
+const { entradaLimiter } = require('../middleware/rateLimit');
+const { logActivity } = require('../middleware/activityLog');
+const { getRealIP } = require('../utils/ipUtils');
 
 const TTL_FLUXO_MS = 10 * 60 * 1000;
 
@@ -50,7 +53,7 @@ const criarRotasBitAuth = ({ obterCliente = obterBitAuth } = {}) => {
      * GET /api/auth/entrar
      * Começa o login: guarda o fluxo e leva o navegador ao bit-auth.
      */
-    router.get('/entrar', exigirConfiguracao, async (req, res) => {
+    router.get('/entrar', entradaLimiter, exigirConfiguracao, async (req, res) => {
         try {
             const cliente = await obterCliente(req.db);
             const { url, pendente } = await cliente.iniciarLogin({ destino: '/' });
@@ -67,7 +70,7 @@ const criarRotasBitAuth = ({ obterCliente = obterBitAuth } = {}) => {
      * GET /api/auth/callback
      * Conclui o login com a query CRUA e cria a sessão local.
      */
-    router.get('/callback', exigirConfiguracao, async (req, res) => {
+    router.get('/callback', entradaLimiter, exigirConfiguracao, async (req, res) => {
         const url = req.originalUrl;
         const query = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
         const pendente = lerCookies(req)[COOKIE_FLUXO];
@@ -104,6 +107,20 @@ const criarRotasBitAuth = ({ obterCliente = obterBitAuth } = {}) => {
 
             const id = await criarSessoes(req.db).criar(sessao, usuario.id);
             res.cookie(COOKIE_SESSAO, id, opcoesDeCookie());
+
+            // A tela de usuários lê o "último acesso" destes registros
+            await logActivity(req.db, {
+                userId: usuario.id,
+                userNome: usuario.nome,
+                userNivel: usuario.nivel,
+                action: 'login',
+                entity: 'auth',
+                entityId: usuario.id,
+                entityName: usuario.email,
+                details: { metodo: 'bit-auth' },
+                ipAddress: getRealIP(req),
+                userAgent: req.get('User-Agent'),
+            });
             return res.redirect(sessao.destinoPosLogin || '/');
         } catch (err) {
             console.error('[BIT-AUTH] Erro ao criar a sessão:', err.message);

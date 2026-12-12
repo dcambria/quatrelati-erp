@@ -14,7 +14,7 @@ jest.mock('../../src/services/bitAuth', () => ({
 
 const { obterBitAuth } = require('../../src/services/bitAuth');
 const criarRotasBitAuth = require('../../src/routes/bitAuth');
-const { authMiddleware } = require('../../src/middleware/auth');
+const { authMiddleware } = jest.requireActual('../../src/middleware/auth');
 
 // ---------- pool em memória ----------
 const criarPool = (usuarios) => {
@@ -61,6 +61,7 @@ const criarPool = (usuarios) => {
             apagadas.forEach((x) => sessoes.delete(x.id));
             return { rows: apagadas.map((x) => ({ dados: x.dados })) };
         }
+        if (s.includes('activity_logs') || s.includes('configuracoes')) return { rows: [] };
         throw new Error(`SQL não previsto no teste: ${s}`);
     });
     return { query, sessoes };
@@ -257,6 +258,19 @@ describe('Login pelo bit-auth', () => {
             expect(res.body).toEqual({ id: 7, email: 'wilson@laticinioquatrelati.com.br', nivel: 'admin' });
         });
 
+        it('sem cookie: 401 sem tocar no banco', async () => {
+            const res = await request(app).get('/api/protegida');
+            expect(res.status).toBe(401);
+            expect(pool.query).not.toHaveBeenCalled();
+        });
+
+        it('banco fora do ar: 503, não 401 (não derruba o cookie por falha nossa)', async () => {
+            const cookie = await entrar();
+            pool.query.mockRejectedValue(new Error('conexão recusada'));
+            const res = await request(app).get('/api/protegida').set('Cookie', cookie);
+            expect(res.status).toBe(503);
+        });
+
         it('cookie desconhecido: 401', async () => {
             const res = await request(app).get('/api/protegida').set('Cookie', 'bitauth_sessao=nao-existe');
             expect(res.status).toBe(401);
@@ -373,19 +387,3 @@ describe('Login pelo bit-auth', () => {
     });
 });
 
-describe('Flag do login antigo', () => {
-    const { legacyAtivo } = jest.requireActual('../../src/services/bitAuth');
-    const cinco = {
-        BIT_AUTH_ISSUER: 'https://auth.test', BIT_AUTH_CLIENT_ID: 'c', BIT_AUTH_CLIENT_SECRET: 's',
-        BIT_AUTH_REDIRECT_URI: 'https://e/cb', BIT_AUTH_POST_LOGOUT_URI: 'https://e/',
-    };
-
-    it('fica ativo enquanto o bit-auth não está configurado (deploy antes do corte não tranca ninguém)', () => {
-        expect(legacyAtivo({})).toBe(true);
-    });
-    it('com o bit-auth configurado, só AUTH_LEGACY=1 mantém o login antigo', () => {
-        expect(legacyAtivo({ ...cinco })).toBe(false);
-        expect(legacyAtivo({ ...cinco, AUTH_LEGACY: '0' })).toBe(false);
-        expect(legacyAtivo({ ...cinco, AUTH_LEGACY: '1' })).toBe(true);
-    });
-});

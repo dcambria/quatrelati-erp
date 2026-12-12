@@ -18,7 +18,6 @@
     "@aws-sdk/client-ses": "^3.966.0",
     "@aws-sdk/credential-provider-ini": "^3.966.0",
     "@bureau/auth-rp": "^0.1.0",
-    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "date-fns": "^4.1.0",
     "dotenv": "^17.2.3",
@@ -27,18 +26,17 @@
     "express-rate-limit": "^8.2.1",
     "express-validator": "^7.2.0",
     "helmet": "^8.1.0",
-    "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
     "multer": "^2.0.2",
     "nodemailer": "^7.0.12",
     "pdfkit": "^0.17.2",
     "pg": "^8.12.0",
-    "sharp": "^0.34.5",
-    "twilio": "^5.11.2"
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "eslint": "^9.39.2",
     "jest": "^30.2.0",
+    "jsonwebtoken": "^9.0.3",
     "nodemon": "^3.1.4",
     "supertest": "^7.0.0"
   },

@@ -28,8 +28,8 @@ const contactRoutes = require('./routes/contact');
 const contatosRoutes = require('./routes/contatos');
 
 // Importar utilitários
-const seedPasswords = require('./utils/seedPasswords');
 const { getTrustProxyHops } = require('./utils/trustProxy');
+const { bitAuthConfigurado } = require('./services/bitAuth');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -105,7 +105,7 @@ app.use((req, res, next) => {
 app.use(globalErrorHandler);
 
 // Iniciar servidor
-app.listen(PORT, async () => {
+app.listen(PORT, () => {
     console.log('=====================================================');
     console.log('  Sistema de Gestão de Pedidos - Laticínio Quatrelati');
     console.log('  API Server v1.5.0');
@@ -114,8 +114,9 @@ app.listen(PORT, async () => {
     console.log(`  Ambiente: ${process.env.NODE_ENV || 'development'}`);
     console.log('=====================================================');
 
-    // Executar seed de senhas na inicialização
-    await seedPasswords(pool);
+    if (!bitAuthConfigurado()) {
+        console.warn('[BIT-AUTH] Variáveis BIT_AUTH_* ausentes: ninguém consegue entrar até configurá-las.');
+    }
 });
 
 // Graceful shutdown

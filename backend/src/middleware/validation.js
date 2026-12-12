@@ -132,20 +132,6 @@ const isValidHorario = (horario) => {
 };
 
 /**
- * Valida senha forte (mínimo 8 chars, 1 maiúscula, 1 número, 1 especial)
- * @param {string} senha - Senha a validar
- * @returns {boolean}
- */
-const isStrongPassword = (senha) => {
-    if (!senha) return false;
-    if (senha.length < 8) return false;
-    if (!/[A-Z]/.test(senha)) return false; // Pelo menos uma maiúscula
-    if (!/[0-9]/.test(senha)) return false; // Pelo menos um número
-    if (!/[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\\/`~]/.test(senha)) return false; // Pelo menos um especial
-    return true;
-};
-
-/**
  * Valida telefone formato internacional
  * Aceita: +55 11 99999-9999, (11) 99999-9999, 11999999999, etc.
  * @param {string} telefone - Telefone a validar
@@ -228,21 +214,6 @@ const validate = (req, res, next) => {
     }
     next();
 };
-
-// =====================================================
-// Validações de Autenticação
-// =====================================================
-
-const loginValidation = [
-    body('email')
-        .isEmail()
-        .withMessage('Email inválido')
-        .normalizeEmail(),
-    body('password')
-        .notEmpty()
-        .withMessage('Senha é obrigatória'),
-    validate
-];
 
 // =====================================================
 // Validações de Pedidos
@@ -433,11 +404,6 @@ const usuarioValidation = [
         .optional()
         .custom(isValidPhone)
         .withMessage('Telefone inválido (deve ter entre 7 e 15 dígitos)'),
-    body('senha')
-        .notEmpty()
-        .withMessage('Senha é obrigatória')
-        .custom(isStrongPassword)
-        .withMessage('Senha deve ter mínimo 8 caracteres, 1 maiúscula, 1 número e 1 caractere especial'),
     body('nivel')
         .optional()
         .isIn(['superadmin', 'admin', 'vendedor', 'visualizador'])
@@ -460,15 +426,6 @@ const usuarioUpdateValidation = [
         .optional()
         .custom(isValidPhone)
         .withMessage('Telefone inválido (deve ter entre 7 e 15 dígitos)'),
-    body('senha')
-        .optional()
-        .custom((value) => {
-            // Se senha for fornecida, deve ser forte
-            if (value && !isStrongPassword(value)) {
-                throw new Error('Senha deve ter mínimo 8 caracteres, 1 maiúscula, 1 número e 1 caractere especial');
-            }
-            return true;
-        }),
     body('nivel')
         .optional()
         .isIn(['superadmin', 'admin', 'vendedor', 'visualizador'])
@@ -530,7 +487,6 @@ const pedidosQueryValidation = [
 module.exports = {
     // Middleware
     validate,
-    loginValidation,
     pedidoValidation,
     pedidoUpdateValidation,
     clienteValidation,
@@ -545,6 +501,5 @@ module.exports = {
     isValidCNPJorCPF,
     isValidCEP,
     isValidHorario,
-    isStrongPassword,
     isValidPhone
 };

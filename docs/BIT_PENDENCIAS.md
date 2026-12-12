@@ -38,7 +38,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [>] **5 · DataTable único para as quatro tabelas do ERP**
+- [/] **5 · DataTable único para as quatro tabelas do ERP**
       Pedido do Daniel em 12/12/2026 depois de revisar a UX/UI das tabelas no playground
       `docs/playground-tabelas.html`. Hoje há três estilos de cabeçalho e três paddings; Pedidos usa uma
       `<tr>` vazia como espaçador; Clientes divide cabeçalho e corpo em duas `<table>`; a ordenação não
@@ -52,12 +52,13 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: as quatro telas usam o `DataTable`; `npm run lint` e `npm run build` passam; o spec de Playwright novo passa; conferidas em claro, escuro e abaixo de 768 px.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
       Perguntas abertas: nenhuma.
+      Onde parou (12/12/2026): código pronto e commitado na branch `feat/datatable-tabelas` (`2900b6d`), sem PR nem deploy. Provado: `npm run lint` e `npm run build` sem erro; Playwright com API simulada, 10 cenários passando (ordenação por teclado com `aria-sort`, seleção, expansão, CSV, cartões em 767 px, skeleton, vazio, Clientes numa só `<table>`, log e erros); conferido por captura em claro, escuro e celular. Falta: PR, merge, deploy pelo bit-infra e o Daniel olhar as telas em produção. Versão 1.6.0 já nos três arquivos.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 3 · Confiança: baixa**
       **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhkny>
-- [>] **6 · Endpoint de exportação CSV completa do log de atividades**
+- [/] **6 · Endpoint de exportação CSV completa do log de atividades**
       Decisão do Daniel em 12/12/2026: o botão "Exportar CSV" da tabela de Atividades deve levar o log
       inteiro e não só a página carregada (a paginação é no servidor). Novo endpoint no backend, com os
       mesmos filtros da listagem, restrito ao nível que hoje vê as atividades.
@@ -68,6 +69,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: o endpoint responde CSV com todas as linhas do filtro, só para quem já acessa o log, com teste automatizado; o botão do log o usa.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje"), mesmo prazo do card 5.
       Perguntas abertas: nenhuma.
+      Onde parou (12/12/2026): código pronto e commitado na branch `feat/datatable-tabelas` (`7b700a9`), sem PR nem deploy. Provado: 49 testes de logs e csv passando (10 novos: filtro por parâmetro, 403 para admin, 401 sem login, cabeçalho de download); a suíte completa tem as mesmas 19 falhas de `bitAuth` e `pdf-queries` que a `main` já tinha. Também cobre `/api/logs/errors/export`. Falta: PR, merge, deploy e conferir o CSV real em produção.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-12**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**

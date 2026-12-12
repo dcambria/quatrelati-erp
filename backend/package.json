@@ -1,6 +1,6 @@
 {
   "name": "quatrelati-api",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "API do Sistema de Gestão de Pedidos - Laticínio Quatrelati",
   "main": "src/server.js",
   "scripts": {
@@ -17,7 +17,7 @@
     "@aws-sdk/client-s3": "^3.966.0",
     "@aws-sdk/client-ses": "^3.966.0",
     "@aws-sdk/credential-provider-ini": "^3.966.0",
-    "@bureau/auth-rp": "^0.1.0",
+    "@bureau/auth-rp": "^0.2.0",
     "cors": "^2.8.5",
     "date-fns": "^4.1.0",
     "dotenv": "^17.2.3",

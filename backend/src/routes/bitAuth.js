@@ -15,6 +15,8 @@ const { criarSessoes } = require('../services/bitAuthSessoes');
 const { COOKIE_SESSAO, COOKIE_FLUXO, lerCookies, opcoesDeCookie } = require('../utils/cookies');
 const { entradaLimiter } = require('../middleware/rateLimit');
 const { logActivity } = require('../middleware/activityLog');
+const { authMiddleware } = require('../middleware/auth');
+const { criarLancador } = require('../services/lancador');
 const { getRealIP } = require('../utils/ipUtils');
 
 const TTL_FLUXO_MS = 10 * 60 * 1000;
@@ -23,9 +25,16 @@ const TTL_FLUXO_MS = 10 * 60 * 1000;
  * Monta o router. `obterCliente(pool)` é injetável para os testes usarem um IdP falso.
  * @param {Object} opcoes
  * @param {Function} [opcoes.obterCliente] - (pool) => Promise<ClienteBitAuth>
+ * @param {Object} [opcoes.lancador] - lançador de apps (injetável nos testes)
  */
-const criarRotasBitAuth = ({ obterCliente = obterBitAuth } = {}) => {
+const criarRotasBitAuth = ({
+    obterCliente = obterBitAuth,
+    lancador = criarLancador({ carregarSdk, autenticar: authMiddleware }),
+} = {}) => {
     const router = express.Router();
+
+    // Rotas do componente <bit-lancador>: /api/auth/cabecalho/*
+    router.use(lancador.rotas());
 
     // Sem as cinco variáveis não há login pelo bit-auth: responde 503 em vez de lançar
     const exigirConfiguracao = (req, res, next) => {
@@ -108,6 +117,9 @@ const criarRotasBitAuth = ({ obterCliente = obterBitAuth } = {}) => {
             const id = await criarSessoes(req.db).criar(sessao, usuario.id);
             res.cookie(COOKIE_SESSAO, id, opcoesDeCookie());
 
+            // Lista de apps do lançador, guardada sob o id novo da sessão (nunca rejeita)
+            await lancador.carregar(cliente, sessao, id);
+
             // A tela de usuários lê o "último acesso" destes registros
             await logActivity(req.db, {
                 userId: usuario.id,
@@ -141,6 +153,7 @@ const criarRotasBitAuth = ({ obterCliente = obterBitAuth } = {}) => {
         if (!local) return res.json({ redirect: '/' });
 
         await sessoes.remover(local.id);
+        await lancador.esquecer(local.id);
         try {
             const cliente = await obterCliente(req.db);
             await cliente.encerrar(local.sessao);

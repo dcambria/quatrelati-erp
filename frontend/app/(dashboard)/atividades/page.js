@@ -36,6 +36,8 @@ import {
 } from 'lucide-react'
 import api from '../../lib/api'
 import DataTable from '../../components/ui/DataTable'
+import Lancador from '../../components/layout/Lancador'
+import { useSidebar } from '../../contexts/SidebarContext'
 
 // Mapeamento de ícones por ação
 const actionIcons = {
@@ -147,6 +149,7 @@ const countryToFlag = (countryCode) => {
 export default function AtividadesPage() {
     const { user, loading: authLoading } = useAuth()
     const router = useRouter()
+    const { isMobile } = useSidebar()
     const [activeTab, setActiveTab] = useState('activities') // 'activities' ou 'errors'
 
     // Estados para Activity Logs
@@ -629,6 +632,8 @@ export default function AtividadesPage() {
                         <RefreshCw className={`w-4 h-4 ${(activeTab === 'activities' ? loading : errorLoading) ? 'animate-spin' : ''}`} />
                         Atualizar
                     </button>
+                    {/* No celular o lançador fica no cabeçalho fixo do layout */}
+                    {!isMobile && <Lancador />}
                 </div>
             </div>
 

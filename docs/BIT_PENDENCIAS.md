@@ -38,25 +38,6 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [/] **7 · Lançador "Seus apps" no cabeçalho do ERP (SDK do bit-auth)**
-      Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026, depois de ligar o reúso de sessão (SSO) do client
-      `quatrelati-erp` em produção às 15:22 (GMT-3). O ERP não monta lançador próprio: usa o `@bureau/auth-rp` 0.2.0
-      (hoje 0.1.0), que traz o Web Component `<bit-lancador>`, `carregarLancador` e `montarCabecalho`
-      (`/Users/dcambria/bit-apps/bit-auth/sdk/typescript/README.md`, seção 10). Só o lançador; o menu do usuário
-      (`<bit-menu-usuario>`) não entra.
-      Em uma frase: quem usa o ERP passa a ver "Seus apps" no cabeçalho e abre os outros apps do Bureau sem digitar o endereço.
-      Decisão pedida: Só executar.
-      Se nada for feito: o ERP fica fora do lançador comum aos bit-apps e quem precisa de outro app tem de lembrar o endereço.
-      O que muda: dependência `@bureau/auth-rp` 0.2.0, uma guarda em memória e quatro rotas em `/api/auth/cabecalho`, a leitura da lista no callback do login e o `<bit-lancador>` no cabeçalho do frontend; login, sessão e permissões intactos.
-      Feito quando: depois de entrar pelo bit-auth em produção, o cabeçalho mostra "Seus apps" com os apps da pessoa; `/api/auth/cabecalho/apps` responde 401 sem sessão e `{"disponivel":true,...}` com sessão; o login segue funcionando com o bit-auth lento ou fora.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
-      Perguntas abertas: nenhuma.
-      Onde parou (12/12/2026): código pronto e commitado na branch `feat/lancador-apps` (`734d3b9` backend, `d3c29e0` frontend, versão 1.7.0), sem PR mesclado nem deploy. Provado com o SDK real: JS e CSS do componente 200, `/apps` 401 sem sessão e `{"disponivel":false,"apps":[]}` com sessão sem lista; no navegador, com API simulada, o painel abre com os apps da pessoa; 8 testes novos e lint e build sem erro. Falta: PR, merge, deploy pelo bit-infra e um login real em produção para ver a lista de verdade (depende do SSO ligado hoje às 15:22 e de o client ter apps na lista).
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-12**
-      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
-      ClickUp: <https://app.clickup.com/t/17tr6jhhktk>
 - [-] **8 · Botão "Relatar problema" no ERP (contrato /relatos do bit-pendencias-agente)**
       Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026: botão como o do servertools. Contrato em
       `/Users/dcambria/bit-apps/bit-servertools/docs/superpowers/specs/2026-10-07-relatos-painel-design.md` (seção
@@ -70,7 +51,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: um relato enviado pelo botão em produção aparece no bit-pendencias-agente com o `sub` do relator, e `GET /relatos?relator=<sub>` o devolve.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje"); pode atrasar por depender do token.
       Perguntas abertas: o contrato de `/relatos` ainda não foi lido por esta sessão; o token do app precisa ser pedido ao bit-pendencias-agente.
-      Onde parou (12/12/2026): parada, esperando o token do app. Não há sessão interativa do bit-pendencias-agente aberta (só sessões Remote Control offline), então o pedido do token ainda não foi feito; o Daniel precisa abrir a sessão de lá ou pedir a abertura pela skill `/bit-pendencias:subsessao`. O contrato de `/relatos` também ainda não foi lido.
+      Onde parou (12/12/2026): parada, esperando o card 17tr6jhhku9 do bit-pendencias-agente. Decisão do Daniel em 12/12/2026, relayada pela sessão principal do agente: o ERP não chega ao agente pela porta 8770 (só loopback no Mac do Daniel); o backend manda o relato ao walkia-hub com o token do app, e o agente colhe os relatos na resposta do push que já faz ao hub. Do lado do ERP só muda a URL (a do hub, no lugar de `127.0.0.1:8770`); o contrato do corpo é o do servertools e `origem: "quatrelati-erp"` será válida sem mudança aqui. O token ainda não existe: a sessão do agente manda o caminho do arquivo e a URL do hub, nunca o valor. Relator sem membro no ClickUp: o relato entra na fila mesmo assim e a resposta volta por `GET /relatos?relator=<sub>`; fica a confirmar quando o card for executado. O card do agente depende de o Daniel abrir a sessão lá.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
@@ -139,6 +120,8 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Resolvidas
 
+- [x] **7 · Lançador "Seus apps" no cabeçalho do ERP (SDK do bit-auth)** · PR #12 mesclada (`70954d4`); em produção desde 12/12/2026 ~18:15 (GMT-3), 1.7.0: `/api/health` com `versao` 1.7.0, JS e CSS do componente 200, `/api/auth/cabecalho/apps` 401 sem sessão, e o Daniel confirmou o lançador funcionando com login real · Consumido: 3h
+      ClickUp: <https://app.clickup.com/t/17tr6jhhktk>
 - [x] **0 · `trust proxy` do backend em 1 salto** · PR #1 mesclada (`a541591`); em produção em 10/12/2026, com 32 logins forjados dando 30×401 e depois 429 · Consumido: 1h30
 - [x] **1 · Login pelo bit-auth, onda A: fundação (`.npmrc`, Dockerfile com segredo de build, módulo do SDK e migração)** · PR #2 mesclada (`3b10b6e`); build de prova no cambrasair com o segredo `npm_token_bureau` saiu com código 0, `docker history` sem o token, `@bureau/auth-rp` 0.1.0 presente e sem `.npmrc` na imagem final · Consumido: 3h
 - [x] **2 · Login pelo bit-auth, onda B: rotas `entrar`, `callback`, `sair`, `backchannel-logout`, vínculo pelo `sub` e sessão no servidor** · PR #3 mesclada (`4ee4530`); 494 testes passando com IdP falso (callback com state errado, `email_verified` falso, back-channel, `indeterminada` mantém a sessão) e o quadro de vendas lista por `is_vendedor`; sem rodar contra Postgres real nem contra o bit-auth, o que fica para o corte · Consumido: 5h

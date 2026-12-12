@@ -70,12 +70,13 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Health check
+// Formato padrão dos bit apps: a versão vem do package.json (fonte única)
+const { version: VERSAO } = require('../package.json');
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'ok',
-        timestamp: new Date().toISOString(),
-        service: 'Quatrelati API',
-        version: '1.2.0'
+        service: 'quatrelati-erp',
+        versao: VERSAO
     });
 });
 

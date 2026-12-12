@@ -56,11 +56,7 @@ function useContatosNovos() {
   useEffect(() => {
     const fetchCount = async () => {
       try {
-        const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-        if (!token) return;
-        const res = await fetch('/api/contatos/novos/count', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const res = await fetch('/api/contatos/novos/count');
         if (res.ok) {
           const data = await res.json();
           setCount(data.count || 0);

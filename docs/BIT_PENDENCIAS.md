@@ -38,47 +38,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [/] **1 · Login pelo bit-auth, onda A: fundação (`.npmrc`, Dockerfile com segredo de build, módulo do SDK e migração)**
-      Instalar o `@bureau/auth-rp` 0.1.0 do índice privado, criar o módulo único que monta o `ClienteBitAuth`
-      (configuração por ambiente, `armazenamento` e `registroDeJti` em Postgres) e a migração com
-      `usuarios.bit_auth_sub` (UNIQUE), `sessoes_bitauth`, o registro do fluxo e o dos `jti`. O
-      `.npmrc` versionado leva só `${NPM_TOKEN_BUREAU}`; o Dockerfile do backend instala com
-      `RUN --mount=type=secret,id=npm_token_bureau`. O build no `cambrasair` é por `docker compose build`.
-      Em uma frase: O backend ganha o SDK do bit-auth e as tabelas que ele precisa, sem mudar o login ainda.
-      Decisão pedida: Só executar.
-      Se nada for feito: O ERP segue com senha local e link mágico, e o parâmetro de trust proxy corrigido não basta contra o abuso do login.
-      O que muda: `backend/package.json`, `.npmrc`, `backend/Dockerfile`, módulo novo em `backend/src/`, migração em `db/migrations/`.
-      Feito quando: `npm test` passa com IdP falso; `docker compose build` no `cambrasair` instala o pacote e o token não aparece no `docker history`.
-      Origem do prazo: escalonado a partir do prazo da pendência 58 do bit-infra (17/12/2026, remarcado pelo Daniel em 10/12/2026); A–C cabem antes dele.
-      Perguntas abertas: nenhuma.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-14**
-      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: alta**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhh725>
-
-- [/] **2 · Login pelo bit-auth, onda B: rotas `entrar`, `callback`, `sair`, `backchannel-logout`, vínculo pelo `sub` e sessão no servidor**
-      `GET /api/auth/entrar`, `GET /api/auth/callback` (query crua), `POST /api/auth/sair` (encerrar e
-      redirecionar ao `montarLogout`), `POST /api/auth/backchannel-logout`; o `authMiddleware` passa a ler
-      o cookie, revalidar a sessão (só `revogada` derruba; `indeterminada` nunca) e popular `req.userId`,
-      `req.userEmail`, `req.userNivel`. Vínculo: acha por `sub`; no primeiro login casa pelo e-mail só com
-      `email_verified === true` (booleano estrito, G4); sem usuário local, 403. Login antigo atrás de
-      `AUTH_LEGACY=1`. Inclui a correção de `backend/src/routes/dashboard.js:415` (`u.nivel = 'vendedor'`
-      para `u.is_vendedor = true`) e a conferência de `AuthContext.js:85`.
-      Em uma frase: O backend autentica pelo bit-auth, com o login antigo ainda disponível por flag.
-      Decisão pedida: Só executar.
-      Se nada for feito: Não há login pelo bit-auth, e o quadro de vendas do painel sai vazio quando o Wilson virar admin.
-      O que muda: `backend/src/routes/auth.js`, `backend/src/middleware/auth.js`, `backend/src/routes/dashboard.js`, testes.
-      Feito quando: testes de integração passam com IdP falso (login, callback com `state` errado, `email_verified` falso, back-channel, `indeterminada` mantém a sessão); o quadro de vendas lista o Wilson.
-      Origem do prazo: escalonado a partir do prazo da pendência 58 do bit-infra (17/12/2026); depende da onda A.
-      Perguntas abertas: nenhuma.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 8h · Prazo: 2026-12-15**
-      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 3 · Confiança: média**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
-      ClickUp: <https://app.clickup.com/t/17tr6jhh726>
-
-- [ ] **3 · Login pelo bit-auth, onda C: frontend sem tokens no `localStorage`**
+- [/] **3 · Login pelo bit-auth, onda C: frontend sem tokens no `localStorage`**
       Tela de login vira o botão "Entrar com bit-auth" para `/api/auth/entrar`; `AuthContext.js` lê
       `/api/auth/me` e deixa de guardar `accessToken` e `refreshToken`; `api.js` segue com URL relativa
       `/api` e envia o cookie; o logout faz `POST /api/auth/sair` e navega para a URL devolvida (navegação
@@ -120,3 +80,5 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 ## Resolvidas
 
 - [x] **0 · `trust proxy` do backend em 1 salto** · PR #1 mesclada (`a541591`); em produção em 10/12/2026, com 32 logins forjados dando 30×401 e depois 429 · Consumido: 1h30
+- [x] **1 · Login pelo bit-auth, onda A: fundação (`.npmrc`, Dockerfile com segredo de build, módulo do SDK e migração)** · PR #2 mesclada (`3b10b6e`); build de prova no cambrasair com o segredo `npm_token_bureau` saiu com código 0, `docker history` sem o token, `@bureau/auth-rp` 0.1.0 presente e sem `.npmrc` na imagem final · Consumido: 3h
+- [x] **2 · Login pelo bit-auth, onda B: rotas `entrar`, `callback`, `sair`, `backchannel-logout`, vínculo pelo `sub` e sessão no servidor** · PR #3 mesclada (`4ee4530`); 494 testes passando com IdP falso (callback com state errado, `email_verified` falso, back-channel, `indeterminada` mantém a sessão) e o quadro de vendas lista por `is_vendedor`; sem rodar contra Postgres real nem contra o bit-auth, o que fica para o corte · Consumido: 5h

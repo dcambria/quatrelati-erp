@@ -1,6 +1,11 @@
 'use client';
 
+import { useSidebar } from '../../contexts/SidebarContext';
+import Lancador from './Lancador';
+
 export default function Header({ title, subtitle, actions, stats }) {
+  const { isMobile } = useSidebar();
+
   return (
     <header className="header-glass">
       <div className="flex items-center justify-between">
@@ -35,6 +40,8 @@ export default function Header({ title, subtitle, actions, stats }) {
         </div>
         <div className="flex items-center gap-3">
           {actions}
+          {/* No celular o lançador fica no cabeçalho fixo do layout */}
+          {!isMobile && <Lancador />}
         </div>
       </div>
     </header>

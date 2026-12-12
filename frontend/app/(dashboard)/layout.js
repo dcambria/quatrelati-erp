@@ -13,6 +13,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { SidebarProvider, useSidebar } from '../contexts/SidebarContext';
 import { VendedorFilterProvider } from '../contexts/VendedorFilterContext';
 import Sidebar from '../components/layout/Sidebar';
+import Lancador from '../components/layout/Lancador';
 import BureauLogo from '../components/common/BureauLogo';
 import { LoadingPage } from '../components/ui/Loading';
 import GuidedTour from '../components/ui/GuidedTour';
@@ -43,7 +44,9 @@ function MobileHeader() {
         className="object-contain"
         priority
       />
-      <div className="w-10" /> {/* Spacer para centralizar logo */}
+      <div className="w-10 flex justify-end">
+        <Lancador />
+      </div>
     </header>
   );
 }

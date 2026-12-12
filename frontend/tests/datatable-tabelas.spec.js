@@ -3,10 +3,20 @@
 // API toda simulada via page.route: não precisa de credenciais
 // nem de backend. Rode com `npm run dev` ativo na porta 3000.
 // =====================================================
+const path = require('path');
+const { pathToFileURL } = require('url');
 const { test, expect } = require('@playwright/test');
 
 const USUARIO = {
   id: 1, nome: 'Daniel Teste', email: 'daniel@example.com', nivel: 'superadmin', is_vendedor: true,
+};
+
+const APPS_DA_PESSOA = {
+  disponivel: true,
+  apps: [
+    { client_id: 'quatrelati-erp', nome: 'ERP Quatrelati', destino: 'https://erp.laticinioquatrelati.com.br', tem_logo: false, atual: true },
+    { client_id: 'bit-crm', nome: 'Bit CRM', destino: 'https://crm.bureau-it.com', tem_logo: false, atual: false },
+  ],
 };
 
 const PEDIDOS = [
@@ -39,6 +49,15 @@ async function simularApi(page, { demora = 0, vazio = false } = {}) {
     const caminho = url.pathname.replace(/^\/api/, '');
     const json = (corpo) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corpo) });
     if (demora) await new Promise((r) => setTimeout(r, demora));
+    if (caminho === '/auth/cabecalho/cabecalho.js') {
+      const { respostaDoComponente } = await import(pathToFileURL(path.join(__dirname, '../../backend/node_modules/@bureau/auth-rp/dist/index.js')).href);
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: respostaDoComponente('js').corpo });
+    }
+    if (caminho === '/auth/cabecalho/cabecalho.css') {
+      const { respostaDoComponente } = await import(pathToFileURL(path.join(__dirname, '../../backend/node_modules/@bureau/auth-rp/dist/index.js')).href);
+      return route.fulfill({ status: 200, contentType: 'text/css', body: respostaDoComponente('css').corpo });
+    }
+    if (caminho === '/auth/cabecalho/apps') return json(APPS_DA_PESSOA);
     if (caminho === '/auth/me') return json({ user: USUARIO });
     if (caminho === '/pedidos') return json({ pedidos: vazio ? [] : PEDIDOS, totais: { total_pedidos: 3, total_caixas: 121, total_kg: 2420, total_valor: 94953 } });
     if (caminho === '/clientes') return json({ clientes: vazio ? [] : CLIENTES });
@@ -158,5 +177,17 @@ test.describe('DataTable: Atividades', () => {
     await page.getByRole('button', { name: /Erros/ }).first().click();
     await expect(page.getByRole('table', { name: /Log de erros/i })).toBeVisible();
     await expect(page.getByRole('table', { name: /Log de erros/i }).getByText('CNPJ inválido')).toBeVisible();
+  });
+});
+
+test.describe('Lançador de apps', () => {
+  test('o cabeçalho mostra "Seus apps" e abre a lista da pessoa', async ({ page }) => {
+    await simularApi(page);
+    await page.goto('/pedidos');
+    const lancador = page.locator('bit-lancador').first();
+    await expect(lancador).toBeAttached();
+    await lancador.getByRole('button').first().click();
+    await expect(page.getByText('Bit CRM').first()).toBeVisible();
+    await page.screenshot({ path: 'test-results/lancador-aberto.png' });
   });
 });

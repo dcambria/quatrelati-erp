@@ -38,6 +38,42 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [/] **7 · Lançador "Seus apps" no cabeçalho do ERP (SDK do bit-auth)**
+      Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026, depois de ligar o reúso de sessão (SSO) do client
+      `quatrelati-erp` em produção às 15:22 (GMT-3). O ERP não monta lançador próprio: usa o `@bureau/auth-rp` 0.2.0
+      (hoje 0.1.0), que traz o Web Component `<bit-lancador>`, `carregarLancador` e `montarCabecalho`
+      (`/Users/dcambria/bit-apps/bit-auth/sdk/typescript/README.md`, seção 10). Só o lançador; o menu do usuário
+      (`<bit-menu-usuario>`) não entra.
+      Em uma frase: quem usa o ERP passa a ver "Seus apps" no cabeçalho e abre os outros apps do Bureau sem digitar o endereço.
+      Decisão pedida: Só executar.
+      Se nada for feito: o ERP fica fora do lançador comum aos bit-apps e quem precisa de outro app tem de lembrar o endereço.
+      O que muda: dependência `@bureau/auth-rp` 0.2.0, uma guarda em memória e quatro rotas em `/api/auth/cabecalho`, a leitura da lista no callback do login e o `<bit-lancador>` no cabeçalho do frontend; login, sessão e permissões intactos.
+      Feito quando: depois de entrar pelo bit-auth em produção, o cabeçalho mostra "Seus apps" com os apps da pessoa; `/api/auth/cabecalho/apps` responde 401 sem sessão e `{"disponivel":true,...}` com sessão; o login segue funcionando com o bit-auth lento ou fora.
+      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
+      Perguntas abertas: nenhuma.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-12**
+      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
+      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
+      ClickUp: <https://app.clickup.com/t/17tr6jhhktk>
+- [-] **8 · Botão "Relatar problema" no ERP (contrato /relatos do bit-pendencias-agente)**
+      Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026: botão como o do servertools. Contrato em
+      `/Users/dcambria/bit-apps/bit-servertools/docs/superpowers/specs/2026-10-07-relatos-painel-design.md` (seção
+      Contrato: `POST /relatos` e `GET /relatos?relator=<sub>`, Bearer próprio do app) e cliente de referência em
+      `/Users/dcambria/bit-apps/bit-servertools/web/lib/agente-relatos.js`. O token do app para `/relatos` vem da
+      sessão do bit-pendencias-agente, que ainda não foi pedido; a execução depende dele.
+      Em uma frase: quem usa o ERP relata um problema por um botão e o relato chega ao agente de pendências com o nome de quem relatou.
+      Decisão pedida: Só executar, depois de o bit-pendencias-agente entregar o token do app.
+      Se nada for feito: problemas do ERP continuam chegando por mensagem solta e sem registro com autoria.
+      O que muda: um botão e um modal no frontend, uma rota no backend que repassa o relato ao agente com o token do app (que nunca vai ao navegador) e uma variável de ambiente nova no `.env.prod`; o resto do sistema intacto.
+      Feito quando: um relato enviado pelo botão em produção aparece no bit-pendencias-agente com o `sub` do relator, e `GET /relatos?relator=<sub>` o devolve.
+      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje"); pode atrasar por depender do token.
+      Perguntas abertas: o contrato de `/relatos` ainda não foi lido por esta sessão; o token do app precisa ser pedido ao bit-pendencias-agente.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
+      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
+      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhhktn>
 - [/] **5 · DataTable único para as quatro tabelas do ERP**
       Pedido do Daniel em 12/12/2026 depois de revisar a UX/UI das tabelas no playground
       `docs/playground-tabelas.html`. Hoje há três estilos de cabeçalho e três paddings; Pedidos usa uma

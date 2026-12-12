@@ -30,7 +30,6 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Select from '../../components/ui/Select';
 import Modal from '../../components/ui/Modal';
-import { TableSkeleton } from '../../components/ui/Loading';
 
 // Componentes extraídos
 import { ResumoPedidos, TabelaPedidos, PedidoFormModal, PedidoViewModal, PdfExportModal } from './components';
@@ -605,27 +604,24 @@ export default function PedidosPage() {
         </div>
 
         {/* Tabela */}
-        {loading ? (
-          <TableSkeleton rows={10} cols={10} />
-        ) : (
-          <TabelaPedidos
-            pedidos={pedidos}
-            busca={busca}
-            canEdit={canEdit}
-            isSuperAdmin={isSuperAdmin}
-            isOrcamento={abaAtiva === 'orcamentos'}
-            isCancelados={abaAtiva === 'cancelados'}
-            onView={abrirVisualizacao}
-            onEdit={abrirModal}
-            onDelete={setDeleteConfirm}
-            onCancelar={setCancelConfirm}
-            onReativar={reativarPedido}
-            onConverterOrcamento={converterOrcamento}
-            onMarcarEntregue={marcarEntregue}
-            onReverterEntrega={setRevertConfirm}
-            onBaixarPDF={baixarPDFPedido}
-          />
-        )}
+        <TabelaPedidos
+          pedidos={pedidos}
+          busca={busca}
+          loading={loading}
+          canEdit={canEdit}
+          isSuperAdmin={isSuperAdmin}
+          isOrcamento={abaAtiva === 'orcamentos'}
+          isCancelados={abaAtiva === 'cancelados'}
+          onView={abrirVisualizacao}
+          onEdit={abrirModal}
+          onDelete={setDeleteConfirm}
+          onCancelar={setCancelConfirm}
+          onReativar={reativarPedido}
+          onConverterOrcamento={converterOrcamento}
+          onMarcarEntregue={marcarEntregue}
+          onReverterEntrega={setRevertConfirm}
+          onBaixarPDF={baixarPDFPedido}
+        />
       </div>
 
       {/* Modal de Visualização */}

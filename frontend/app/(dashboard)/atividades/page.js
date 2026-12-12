@@ -35,6 +35,7 @@ import {
     ServerCrash
 } from 'lucide-react'
 import api from '../../lib/api'
+import DataTable from '../../components/ui/DataTable'
 
 // Mapeamento de ícones por ação
 const actionIcons = {
@@ -389,6 +390,204 @@ export default function AtividadesPage() {
         )
     }
 
+    // Exportação CSV completa: o servidor devolve o log inteiro com os filtros aplicados
+    const exportarCsv = async (rota, filtrosAtuais, nome, definirErro) => {
+        try {
+            const params = new URLSearchParams()
+            Object.entries(filtrosAtuais).forEach(([chave, valor]) => {
+                if (valor) params.append(chave, valor)
+            })
+            const consulta = params.toString()
+            const { truncado } = await api.baixar(
+                `${rota}${consulta ? `?${consulta}` : ''}`,
+                `${nome}-${new Date().toISOString().slice(0, 10)}.csv`
+            )
+            definirErro(truncado ? 'Exportação limitada aos 50.000 registros mais recentes. Use filtros para exportar o restante.' : null)
+        } catch (err) {
+            definirErro(err.message || 'Erro ao exportar CSV')
+        }
+    }
+
+    // Colunas do log de atividades
+    const colunasAtividades = [
+        {
+            key: 'action',
+            label: 'Ação',
+            exportValue: (log) => actionLabels[log.action] || log.action,
+            render: (log) => (
+                <div className="flex items-center gap-3 whitespace-nowrap">
+                    {renderActionIcon(log.action)}
+                    <span className="font-medium text-gray-900 dark:text-white">
+                        {actionLabels[log.action] || log.action}
+                    </span>
+                </div>
+            ),
+        },
+        {
+            key: 'user_nome',
+            label: 'Usuário',
+            exportValue: (log) => log.user_nome || '',
+            render: (log) => (
+                <div className="flex items-center gap-2 whitespace-nowrap">
+                    <User className="w-4 h-4 text-gray-400" />
+                    <div>
+                        <p className="font-medium text-gray-900 dark:text-white">{log.user_nome || '-'}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{log.user_nivel}</p>
+                    </div>
+                </div>
+            ),
+        },
+        {
+            key: 'entity',
+            label: 'Entidade',
+            exportValue: (log) => entityLabels[log.entity] || log.entity || '',
+            render: (log) => {
+                const EntityIcon = entityIcons[log.entity] || Activity
+                return (
+                    <div className="flex items-center gap-2 whitespace-nowrap">
+                        <EntityIcon className="w-4 h-4 text-gray-400" />
+                        <div>
+                            <p className="font-medium text-gray-900 dark:text-white">
+                                {entityLabels[log.entity] || log.entity || '-'}
+                            </p>
+                            {log.entity_name && (
+                                <p className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[150px]">
+                                    {log.entity_name}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                )
+            },
+        },
+        {
+            key: 'entity_id',
+            label: 'Detalhes',
+            numeric: true,
+            exportValue: (log) => log.entity_id || '',
+            render: (log) => (log.entity_id ? `ID: ${log.entity_id}` : '-'),
+        },
+        {
+            key: 'ip_address',
+            label: 'IP / Dispositivo',
+            exportValue: (log) => log.ip_address || '',
+            render: (log) => (
+                <div className="flex items-center gap-2 whitespace-nowrap">
+                    <Monitor className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-900 dark:text-white tabular-nums">
+                        {log.country && (
+                            <span className="mr-1.5" title={log.country}>
+                                {countryToFlag(log.country)}
+                            </span>
+                        )}
+                        {log.ip_address || '-'}
+                    </span>
+                </div>
+            ),
+        },
+        {
+            key: 'created_at',
+            label: 'Data/Hora',
+            numeric: true,
+            exportValue: (log) => formatDate(log.created_at),
+            render: (log) => (
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                    <Clock className="w-4 h-4 text-gray-400" />
+                    {formatDate(log.created_at)}
+                </span>
+            ),
+        },
+    ]
+
+    // Colunas do log de erros
+    const colunasErros = [
+        {
+            key: 'error_type',
+            label: 'Tipo',
+            exportValue: (log) => errorTypeLabels[log.error_type] || log.error_type,
+            render: (log) => (
+                <div className="flex items-center gap-3 whitespace-nowrap">
+                    {renderErrorIcon(log.error_type)}
+                    <span className="font-medium text-gray-900 dark:text-white">
+                        {errorTypeLabels[log.error_type] || log.error_type}
+                    </span>
+                </div>
+            ),
+        },
+        {
+            key: 'error_message',
+            label: 'Mensagem',
+            cardFullWidth: true,
+            exportValue: (log) => log.error_message,
+            render: (log) => (
+                <div>
+                    <p className="text-gray-900 dark:text-white font-medium">{log.error_message}</p>
+                    {log.validation_errors && Array.isArray(log.validation_errors) && (
+                        <div className="mt-1 text-xs text-red-600 dark:text-red-400">
+                            {log.validation_errors.map((e, i) => (
+                                <span key={i} className="block">{e.field}: {e.message}</span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            key: 'endpoint',
+            label: 'Endpoint',
+            cardFullWidth: true,
+            exportValue: (log) => `${log.method || ''} ${log.endpoint || ''}`.trim(),
+            render: (log) => (
+                <code className="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                    {log.method} {log.endpoint}
+                </code>
+            ),
+        },
+        {
+            key: 'user_nome',
+            label: 'Usuário',
+            exportValue: (log) => log.user_nome || 'Anônimo',
+            render: (log) => (
+                <div className="flex items-center gap-2 whitespace-nowrap">
+                    <User className="w-4 h-4 text-gray-400" />
+                    <div className="flex flex-col">
+                        <span className="text-gray-900 dark:text-white">{log.user_nome || 'Anônimo'}</span>
+                        {log.attempted_email && (
+                            <span className="text-xs text-red-500 dark:text-red-400">{log.attempted_email}</span>
+                        )}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            key: 'ip_address',
+            label: 'IP',
+            exportValue: (log) => log.ip_address || '',
+            render: (log) => (
+                <span className="flex items-center whitespace-nowrap tabular-nums">
+                    {log.country && (
+                        <span className="mr-1.5" title={log.country}>
+                            {countryToFlag(log.country)}
+                        </span>
+                    )}
+                    {log.ip_address || '-'}
+                </span>
+            ),
+        },
+        {
+            key: 'created_at',
+            label: 'Data/Hora',
+            numeric: true,
+            exportValue: (log) => formatDate(log.created_at),
+            render: (log) => (
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                    <Clock className="w-4 h-4 text-gray-400" />
+                    {formatDate(log.created_at)}
+                </span>
+            ),
+        },
+    ]
+
     if (authLoading || user?.nivel !== 'superadmin') {
         return (
             <div className="flex items-center justify-center h-64">
@@ -590,112 +789,23 @@ export default function AtividadesPage() {
                     )}
 
                     {/* Tabela de Atividades */}
-                    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                                <thead className="bg-gray-50 dark:bg-gray-900">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ação</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Usuário</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Entidade</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Detalhes</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">IP / Dispositivo</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data/Hora</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                    {loading ? (
-                                        <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center">
-                                                <RefreshCw className="w-8 h-8 animate-spin text-quatrelati-gold-500 mx-auto" />
-                                                <p className="mt-2 text-gray-500 dark:text-gray-400">Carregando...</p>
-                                            </td>
-                                        </tr>
-                                    ) : logs.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
-                                                <Activity className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-2" />
-                                                Nenhuma atividade encontrada
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        logs.map((log) => {
-                                            const EntityIcon = entityIcons[log.entity] || Activity
-                                            return (
-                                                <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                                    <td className="px-6 py-4 whitespace-nowrap">
-                                                        <div className="flex items-center gap-3">
-                                                            {renderActionIcon(log.action)}
-                                                            <span className="font-medium text-gray-900 dark:text-white">
-                                                                {actionLabels[log.action] || log.action}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-6 py-4 whitespace-nowrap">
-                                                        <div className="flex items-center gap-2">
-                                                            <User className="w-4 h-4 text-gray-400" />
-                                                            <div>
-                                                                <p className="font-medium text-gray-900 dark:text-white">{log.user_nome || '-'}</p>
-                                                                <p className="text-xs text-gray-500 dark:text-gray-400">{log.user_nivel}</p>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-6 py-4 whitespace-nowrap">
-                                                        <div className="flex items-center gap-2">
-                                                            <EntityIcon className="w-4 h-4 text-gray-400" />
-                                                            <div>
-                                                                <p className="font-medium text-gray-900 dark:text-white">
-                                                                    {entityLabels[log.entity] || log.entity || '-'}
-                                                                </p>
-                                                                {log.entity_name && (
-                                                                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[150px]">
-                                                                        {log.entity_name}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-6 py-4">
-                                                        {log.entity_id && (
-                                                            <span className="text-sm text-gray-600 dark:text-gray-400">
-                                                                ID: {log.entity_id}
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                    <td className="px-6 py-4 whitespace-nowrap">
-                                                        <div className="flex items-center gap-2">
-                                                            <Monitor className="w-4 h-4 text-gray-400" />
-                                                            <div>
-                                                                <p className="text-sm text-gray-900 dark:text-white">
-                                                                    {log.country && (
-                                                                        <span className="mr-1.5" title={log.country}>
-                                                                            {countryToFlag(log.country)}
-                                                                        </span>
-                                                                    )}
-                                                                    {log.ip_address || '-'}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-6 py-4 whitespace-nowrap">
-                                                        <div className="flex items-center gap-2">
-                                                            <Clock className="w-4 h-4 text-gray-400" />
-                                                            <span className="text-sm text-gray-600 dark:text-gray-400">
-                                                                {formatDate(log.created_at)}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            )
-                                        })
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                    <div className="space-y-3">
+                        <DataTable
+                            ariaLabel="Log de atividades"
+                            columns={colunasAtividades}
+                            rows={logs}
+                            rowKey={(log) => log.id}
+                            loading={loading}
+                            noun={{ singular: 'registro', plural: 'registros' }}
+                            totalCount={pagination.total}
+                            onExport={() => exportarCsv('/logs/export', filters, 'atividades', setError)}
+                            exportLabel="Exportar log completo (CSV)"
+                            emptyMessage="Nenhuma atividade encontrada"
+                        />
 
                         {/* Paginação de Atividades */}
                         {pagination.totalPages > 1 && (
-                            <div className="bg-gray-50 dark:bg-gray-900 px-6 py-3 flex items-center justify-between border-t border-gray-200 dark:border-gray-700">
+                            <div className="bg-gray-50 dark:bg-gray-900 px-6 py-3 flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700">
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                     Mostrando {((pagination.page - 1) * pagination.limit) + 1} a {Math.min(pagination.page * pagination.limit, pagination.total)} de {pagination.total} registros
                                 </p>
@@ -839,99 +949,23 @@ export default function AtividadesPage() {
                     )}
 
                     {/* Tabela de Erros */}
-                    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                                <thead className="bg-gray-50 dark:bg-gray-900">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tipo</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mensagem</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Endpoint</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Usuário</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">IP</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data/Hora</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                    {errorLoading ? (
-                                        <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center">
-                                                <RefreshCw className="w-8 h-8 animate-spin text-red-500 mx-auto" />
-                                                <p className="mt-2 text-gray-500 dark:text-gray-400">Carregando...</p>
-                                            </td>
-                                        </tr>
-                                    ) : errorLogs.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
-                                                <AlertTriangle className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-2" />
-                                                Nenhum erro encontrado
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        errorLogs.map((log) => (
-                                            <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="flex items-center gap-3">
-                                                        {renderErrorIcon(log.error_type)}
-                                                        <span className="font-medium text-gray-900 dark:text-white">
-                                                            {errorTypeLabels[log.error_type] || log.error_type}
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <p className="text-sm text-gray-900 dark:text-white font-medium">{log.error_message}</p>
-                                                    {log.validation_errors && Array.isArray(log.validation_errors) && (
-                                                        <div className="mt-1 text-xs text-red-600 dark:text-red-400">
-                                                            {log.validation_errors.map((e, i) => (
-                                                                <span key={i} className="block">{e.field}: {e.message}</span>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <code className="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-gray-700 dark:text-gray-300">
-                                                        {log.method} {log.endpoint}
-                                                    </code>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="flex items-center gap-2">
-                                                        <User className="w-4 h-4 text-gray-400" />
-                                                        <div className="flex flex-col">
-                                                            <span className="text-sm text-gray-900 dark:text-white">{log.user_nome || 'Anônimo'}</span>
-                                                            {log.attempted_email && (
-                                                                <span className="text-xs text-red-500 dark:text-red-400">{log.attempted_email}</span>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className="text-sm text-gray-600 dark:text-gray-400 flex items-center">
-                                                        {log.country && (
-                                                            <span className="mr-1.5" title={log.country}>
-                                                                {countryToFlag(log.country)}
-                                                            </span>
-                                                        )}
-                                                        {log.ip_address || '-'}
-                                                    </span>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="flex items-center gap-2">
-                                                        <Clock className="w-4 h-4 text-gray-400" />
-                                                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                                                            {formatDate(log.created_at)}
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                    <div className="space-y-3">
+                        <DataTable
+                            ariaLabel="Log de erros"
+                            columns={colunasErros}
+                            rows={errorLogs}
+                            rowKey={(log) => log.id}
+                            loading={errorLoading}
+                            noun={{ singular: 'erro', plural: 'erros' }}
+                            totalCount={errorPagination.total}
+                            onExport={() => exportarCsv('/logs/errors/export', errorFilters, 'erros', setErrorError)}
+                            exportLabel="Exportar log completo (CSV)"
+                            emptyMessage="Nenhum erro encontrado"
+                        />
 
                         {/* Paginação de Erros */}
                         {errorPagination.totalPages > 1 && (
-                            <div className="bg-gray-50 dark:bg-gray-900 px-6 py-3 flex items-center justify-between border-t border-gray-200 dark:border-gray-700">
+                            <div className="bg-gray-50 dark:bg-gray-900 px-6 py-3 flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700">
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                     Mostrando {((errorPagination.page - 1) * errorPagination.limit) + 1} a {Math.min(errorPagination.page * errorPagination.limit, errorPagination.total)} de {errorPagination.total} registros
                                 </p>

@@ -382,6 +382,7 @@ describe('Login pelo bit-auth', () => {
             cliente.validarAvisoDeLogout.mockRejectedValue(new ErroDeValidacao('assinatura inválida'));
             const res = await request(app).post('/api/auth/backchannel-logout').type('form').send({ logout_token: 'x' });
             expect(res.status).toBe(400);
+            expect(res.body).toEqual({ error: 'invalid_request' });
             expect(pool.sessoes.size).toBe(1);
         });
     });

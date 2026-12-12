@@ -29,15 +29,10 @@ import {
   LayoutGrid,
   List,
   FileText,
-  ArrowUpDown,
-  ChevronUp,
-  ChevronDown,
   DollarSign,
   Package,
   Map,
   Navigation,
-  CheckSquare,
-  Square,
   Power,
   LocateFixed,
   Loader2,
@@ -57,6 +52,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Loading from '../../components/ui/Loading';
 import Gravatar from '../../components/ui/Gravatar';
+import DataTable from '../../components/ui/DataTable';
 import { cnpjSchema, cepSchema, mascaraCNPJ, mascaraCEP, mascaraTelefone } from '../../lib/validations';
 
 // Lazy load do mapa para melhor performance
@@ -258,22 +254,6 @@ export default function ClientesPage() {
     return sorted;
   }, [clientes, sortConfig, userLocation]);
 
-  const handleSort = (key) => {
-    setSortConfig(prev => ({
-      key,
-      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
-    }));
-  };
-
-  const SortIcon = ({ column }) => {
-    if (sortConfig.key !== column) {
-      return <ArrowUpDown className="w-4 h-4 opacity-30" />;
-    }
-    return sortConfig.direction === 'asc'
-      ? <ChevronUp className="w-4 h-4" />
-      : <ChevronDown className="w-4 h-4" />;
-  };
-
   const exportarPdf = async () => {
     setExportingPdf(true);
     try {
@@ -292,26 +272,6 @@ export default function ClientesPage() {
   };
 
   // Funções de seleção para rotas
-  const toggleSelectCliente = (clienteId) => {
-    const newSelected = new Set(selectedClientes);
-    if (newSelected.has(clienteId)) {
-      newSelected.delete(clienteId);
-    } else {
-      if (newSelected.size >= 10) {
-        toast.error('Máximo de 10 clientes por rota');
-        return;
-      }
-      newSelected.add(clienteId);
-    }
-    setSelectedClientes(newSelected);
-  };
-
-  const selectAllVisible = () => {
-    const newSelected = new Set();
-    clientesOrdenados.slice(0, 10).forEach(c => newSelected.add(c.id));
-    setSelectedClientes(newSelected);
-  };
-
   const clearSelection = () => {
     setSelectedClientes(new Set());
   };
@@ -794,6 +754,158 @@ export default function ClientesPage() {
     return cliente.vendedor_id === user?.id;
   };
 
+  // Colunas da tabela de clientes (DataTable)
+  const colunasClientes = [
+    {
+      key: 'nome',
+      label: 'Cliente',
+      sortable: true,
+      exportValue: (c) => c.nome,
+      render: (c) => (
+        <div className="flex items-center gap-3">
+          {c.logo_url ? (
+            <img src={c.logo_url} alt={c.nome} className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
+          ) : (
+            <div className="w-10 h-10 rounded-xl bg-quatrelati-gold-500/20 flex items-center justify-center flex-shrink-0">
+              <User className="w-5 h-5 text-quatrelati-gold-600" />
+            </div>
+          )}
+          <p className="font-medium text-gray-900 dark:text-white truncate max-w-[220px]" title={c.nome}>{c.nome}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'cidade',
+      label: 'Localização',
+      sortable: true,
+      interactive: true,
+      exportValue: (c) => `${c.cidade || ''}${c.estado ? ` - ${c.estado}` : ''}`,
+      render: (c) =>
+        c.cidade || c.estado ? (
+          <button
+            onClick={() => focusClienteNoMapa(c.id)}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-700/50 hover:bg-quatrelati-blue-100 dark:hover:bg-quatrelati-blue-900/30 text-gray-600 dark:text-gray-400 hover:text-quatrelati-blue-600 dark:hover:text-quatrelati-blue-400 transition-colors"
+            title="Ver no mapa"
+          >
+            <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="text-xs font-medium truncate">
+              {c.cidade}{c.estado && ` - ${c.estado}`}
+            </span>
+          </button>
+        ) : (
+          <span className="text-xs text-gray-400">-</span>
+        ),
+    },
+    {
+      key: 'contato',
+      label: 'Contato',
+      sortable: true,
+      exportValue: (c) => c.contato_nome || '',
+      render: (c) => c.contato_nome || '-',
+    },
+    {
+      key: 'telefone',
+      label: 'Telefone',
+      sortable: true,
+      interactive: true,
+      exportValue: (c) => c.telefone || '',
+      render: (c) =>
+        c.telefone ? (
+          <a
+            href={`tel:${c.telefone.replace(/\D/g, '')}`}
+            className="hover:text-quatrelati-blue-600 dark:hover:text-quatrelati-gold-400 transition-colors tabular-nums"
+          >
+            {c.telefone}
+          </a>
+        ) : (
+          <span className="text-gray-400">-</span>
+        ),
+    },
+    {
+      key: 'email',
+      label: 'Email',
+      sortable: true,
+      interactive: true,
+      cardFullWidth: true,
+      exportValue: (c) => c.email || '',
+      render: (c) =>
+        c.email ? (
+          <a
+            href={`mailto:${c.email}`}
+            className="hover:text-quatrelati-blue-600 dark:hover:text-quatrelati-gold-400 transition-colors truncate max-w-[200px] block"
+            title={c.email}
+          >
+            {c.email}
+          </a>
+        ) : (
+          <span className="text-gray-400">-</span>
+        ),
+    },
+    {
+      key: 'vendedor',
+      label: 'Vendedor',
+      sortable: true,
+      exportValue: (c) => c.vendedor_nome || '',
+      render: (c) =>
+        c.vendedor_nome ? (
+          <div className="flex items-center gap-2">
+            <Gravatar email={c.vendedor_email} name={c.vendedor_nome} size={28} />
+            <span>{c.vendedor_nome}</span>
+          </div>
+        ) : (
+          <span className="text-gray-400">-</span>
+        ),
+    },
+    {
+      key: 'pedidos',
+      label: 'Pedidos',
+      numeric: true,
+      sortable: true,
+      exportValue: (c) => c.total_pedidos || 0,
+      render: (c) => (
+        <div>
+          <p className="font-medium text-gray-900 dark:text-white">{c.total_pedidos || 0}</p>
+          <p className="text-xs text-quatrelati-gold-600">{formatCurrency(c.valor_total_pedidos || 0)}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'valor_total_pedidos',
+      label: 'Valor total dos pedidos (R$)',
+      exportOnly: true,
+      exportValue: (c) => parseFloat(c.valor_total_pedidos || 0).toFixed(2),
+    },
+    {
+      key: 'acoes',
+      label: 'Ações',
+      align: 'right',
+      actions: true,
+      exportable: false,
+      interactive: true,
+      render: (c) =>
+        podeEditarCliente(c) ? (
+          <div className="flex justify-end gap-1">
+            <button
+              onClick={() => abrirModal(c)}
+              className="p-2 rounded-lg text-gray-500 hover:text-quatrelati-blue-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              title="Editar"
+              aria-label="Editar"
+            >
+              <Edit2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setDeleteConfirm(c)}
+              className="p-2 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+              title="Excluir"
+              aria-label="Excluir"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        ) : null,
+    },
+  ];
+
   return (
     <div className="p-6 space-y-6">
       {/* Header usando componente padrão */}
@@ -938,150 +1050,7 @@ export default function ClientesPage() {
             </button>
           </div>
         </form>
-
-        {/* Cabeçalho das Colunas (apenas modo lista) */}
-        {viewMode === 'list' && !loading && clientes.length > 0 && (
-          <div className="bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-700">
-            <table className="w-full table-fixed">
-              <colgroup>
-                <col className="w-12" />
-                <col className="w-[18%]" />
-                <col className="w-[12%]" />
-                <col className="w-[10%]" />
-                <col className="w-[10%]" />
-                <col className="w-[14%]" />
-                <col className="w-[10%]" />
-                <col className="w-[8%]" />
-                <col className="w-[6%]" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th className="px-3 py-2.5">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (selectedClientes.size > 0) {
-                          clearSelection();
-                        } else {
-                          selectAllVisible();
-                        }
-                      }}
-                      className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                      title={selectedClientes.size > 0 ? 'Limpar seleção' : 'Selecionar primeiros 10'}
-                    >
-                      {selectedClientes.size > 0 ? (
-                        <CheckSquare className="w-5 h-5 text-quatrelati-blue-600 dark:text-quatrelati-blue-400" />
-                      ) : (
-                        <Square className="w-5 h-5 text-gray-400" />
-                      )}
-                    </button>
-                  </th>
-                  <th
-                    className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/50 transition-colors"
-                    onClick={() => handleSort('nome')}
-                  >
-                    <div className="flex items-center gap-1">
-                      Cliente
-                      <SortIcon column="nome" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/50 transition-colors"
-                    onClick={() => handleSort('cidade')}
-                  >
-                    <div className="flex items-center gap-1">
-                      Localização
-                      <SortIcon column="cidade" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/50 transition-colors"
-                    onClick={() => handleSort('contato')}
-                  >
-                    <div className="flex items-center gap-1">
-                      Contato
-                      <SortIcon column="contato" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/50 transition-colors"
-                    onClick={() => handleSort('telefone')}
-                  >
-                    <div className="flex items-center gap-1">
-                      Telefone
-                      <SortIcon column="telefone" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/50 transition-colors"
-                    onClick={() => handleSort('email')}
-                  >
-                    <div className="flex items-center gap-1">
-                      Email
-                      <SortIcon column="email" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/50 transition-colors"
-                    onClick={() => handleSort('vendedor')}
-                  >
-                    <div className="flex items-center gap-1">
-                      Vendedor
-                      <SortIcon column="vendedor" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700/50 transition-colors"
-                    onClick={() => handleSort('pedidos')}
-                  >
-                    <div className="flex items-center gap-1">
-                      Pedidos
-                      <SortIcon column="pedidos" />
-                    </div>
-                  </th>
-                  <th className="px-4 py-2.5 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Ações</th>
-                </tr>
-              </thead>
-            </table>
-          </div>
-        )}
       </div>
-
-      {/* Barra de Seleção para Rotas */}
-      {selectedClientes.size > 0 && viewMode === 'list' && (
-        <Card className="p-3 bg-quatrelati-blue-50 dark:bg-quatrelati-blue-900/20 border-quatrelati-blue-200 dark:border-quatrelati-blue-800">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <CheckSquare className="w-5 h-5 text-quatrelati-blue-600 dark:text-quatrelati-blue-400" />
-              <span className="text-sm font-medium text-quatrelati-blue-700 dark:text-quatrelati-blue-300">
-                {selectedClientes.size} cliente{selectedClientes.size > 1 ? 's' : ''} selecionado{selectedClientes.size > 1 ? 's' : ''}
-              </span>
-              <span className="text-xs text-quatrelati-blue-500 dark:text-quatrelati-blue-400">
-                (máx. 10)
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearSelection}
-                className="text-gray-600"
-              >
-                <X className="w-4 h-4" />
-                Limpar
-              </Button>
-              <Button
-                size="sm"
-                onClick={criarRotaGoogleMaps}
-                className="bg-quatrelati-blue-600 hover:bg-quatrelati-blue-700"
-              >
-                <Navigation className="w-4 h-4" />
-                Criar Rota no Google Maps
-              </Button>
-            </div>
-          </div>
-        </Card>
-      )}
 
       {/* Mapa de Clientes (acima da lista) */}
       {showMap && !loading && clientes.length > 0 && (
@@ -1101,8 +1070,33 @@ export default function ClientesPage() {
         </Card>
       )}
 
-      {/* Grid de Clientes */}
-      {loading ? (
+      {/* Lista de Clientes (DataTable) ou Cards */}
+      {viewMode === 'list' ? (
+        <DataTable
+          ariaLabel="Lista de clientes"
+          columns={colunasClientes}
+          rows={clientesOrdenados}
+          rowKey={(c) => c.id}
+          loading={loading}
+          sort={sortConfig}
+          onSortChange={setSortConfig}
+          selectable
+          selectedKeys={selectedClientes}
+          onSelectionChange={setSelectedClientes}
+          maxSelection={10}
+          onSelectionLimit={() => toast.error('Máximo de 10 clientes por rota')}
+          bulkActions={() => (
+            <Button size="sm" onClick={criarRotaGoogleMaps} className="bg-quatrelati-blue-600 hover:bg-quatrelati-blue-700">
+              <Navigation className="w-4 h-4" />
+              Criar Rota no Google Maps
+            </Button>
+          )}
+          onRowClick={verDetalhes}
+          noun={{ singular: 'cliente', plural: 'clientes' }}
+          exportName="clientes"
+          emptyMessage="Nenhum cliente encontrado"
+        />
+      ) : loading ? (
         <div className={viewMode === 'cards' ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-3"}>
           {Array.from({ length: 6 }).map((_, i) => (
             <Card key={i} className="p-6">
@@ -1117,7 +1111,7 @@ export default function ClientesPage() {
           <User className="w-12 h-12 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-500 dark:text-gray-400">Nenhum cliente encontrado</p>
         </Card>
-      ) : viewMode === 'cards' ? (
+      ) : (
         /* Visualização em Cards - Melhorada */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {clientesOrdenados.map((cliente) => (
@@ -1266,168 +1260,7 @@ export default function ClientesPage() {
             </Card>
           ))}
         </div>
-      ) : viewMode === 'list' ? (
-        /* Visualização em Lista - tbody apenas (cabeçalho está no sticky) */
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full table-fixed">
-              <colgroup>
-                <col className="w-12" />
-                <col className="w-[18%]" />
-                <col className="w-[12%]" />
-                <col className="w-[10%]" />
-                <col className="w-[10%]" />
-                <col className="w-[14%]" />
-                <col className="w-[10%]" />
-                <col className="w-[8%]" />
-                <col className="w-[6%]" />
-              </colgroup>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {clientesOrdenados.map((cliente) => (
-                  <tr
-                    key={cliente.id}
-                    className={`transition-colors cursor-pointer ${
-                      selectedClientes.has(cliente.id)
-                        ? 'bg-quatrelati-blue-50 dark:bg-quatrelati-blue-900/30 hover:bg-quatrelati-blue-100 dark:hover:bg-quatrelati-blue-900/40'
-                        : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'
-                    }`}
-                    onClick={() => verDetalhes(cliente)}
-                  >
-                    {/* Checkbox de seleção */}
-                    <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={() => toggleSelectCliente(cliente.id)}
-                        className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                      >
-                        {selectedClientes.has(cliente.id) ? (
-                          <CheckSquare className="w-5 h-5 text-quatrelati-blue-600 dark:text-quatrelati-blue-400" />
-                        ) : (
-                          <Square className="w-5 h-5 text-gray-400 hover:text-gray-600" />
-                        )}
-                      </button>
-                    </td>
-                    {/* Cliente */}
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        {cliente.logo_url ? (
-                          <img
-                            src={cliente.logo_url}
-                            alt={cliente.nome}
-                            className="w-10 h-10 rounded-xl object-cover"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-xl bg-quatrelati-gold-500/20 flex items-center justify-center">
-                            <User className="w-5 h-5 text-quatrelati-gold-600" />
-                          </div>
-                        )}
-                        <p className="font-medium text-gray-900 dark:text-white truncate">{cliente.nome}</p>
-                      </div>
-                    </td>
-                    {/* Localização */}
-                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      {(cliente.cidade || cliente.estado) ? (
-                        <button
-                          onClick={() => focusClienteNoMapa(cliente.id)}
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-700/50 hover:bg-quatrelati-blue-100 dark:hover:bg-quatrelati-blue-900/30 text-gray-600 dark:text-gray-400 hover:text-quatrelati-blue-600 dark:hover:text-quatrelati-blue-400 transition-colors"
-                          title="Ver no mapa"
-                        >
-                          <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-                          <span className="text-xs font-medium truncate">
-                            {cliente.cidade}{cliente.estado && ` - ${cliente.estado}`}
-                          </span>
-                        </button>
-                      ) : (
-                        <span className="text-xs text-gray-400">-</span>
-                      )}
-                    </td>
-                    {/* Contato */}
-                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-                      {cliente.contato_nome || '-'}
-                    </td>
-                    {/* Telefone - Clicável */}
-                    <td className="px-4 py-3 text-sm" onClick={(e) => e.stopPropagation()}>
-                      {cliente.telefone ? (
-                        <a
-                          href={`tel:${cliente.telefone.replace(/\D/g, '')}`}
-                          className="text-gray-600 dark:text-gray-400 hover:text-quatrelati-blue-600 dark:hover:text-quatrelati-gold-400 transition-colors"
-                        >
-                          {cliente.telefone}
-                        </a>
-                      ) : (
-                        <span className="text-gray-400">-</span>
-                      )}
-                    </td>
-                    {/* Email - Clicável */}
-                    <td className="px-4 py-3 text-sm" onClick={(e) => e.stopPropagation()}>
-                      {cliente.email ? (
-                        <a
-                          href={`mailto:${cliente.email}`}
-                          className="text-gray-600 dark:text-gray-400 hover:text-quatrelati-blue-600 dark:hover:text-quatrelati-gold-400 transition-colors truncate max-w-[200px] block"
-                        >
-                          {cliente.email}
-                        </a>
-                      ) : (
-                        <span className="text-gray-400">-</span>
-                      )}
-                    </td>
-                    {/* Vendedor */}
-                    <td className="px-4 py-3">
-                      {cliente.vendedor_nome ? (
-                        <div className="flex items-center gap-2">
-                          <Gravatar
-                            email={cliente.vendedor_email}
-                            name={cliente.vendedor_nome}
-                            size={28}
-                          />
-                          <span className="text-sm text-gray-600 dark:text-gray-400">
-                            {cliente.vendedor_nome}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-sm text-gray-400">-</span>
-                      )}
-                    </td>
-                    {/* Pedidos */}
-                    <td className="px-4 py-3">
-                      <div className="text-sm">
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {cliente.total_pedidos || 0}
-                        </p>
-                        <p className="text-xs text-quatrelati-gold-600">
-                          {formatCurrency(cliente.valor_total_pedidos || 0)}
-                        </p>
-                      </div>
-                    </td>
-                    {/* Ações */}
-                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex justify-end gap-1">
-                        {podeEditarCliente(cliente) && (
-                          <button
-                            onClick={() => abrirModal(cliente)}
-                            className="p-2 rounded-lg text-gray-500 hover:text-quatrelati-blue-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                            title="Editar"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                        )}
-                        {podeEditarCliente(cliente) && (
-                          <button
-                            onClick={() => setDeleteConfirm(cliente)}
-                            className="p-2 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                            title="Excluir"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      ) : null}
+      )}
 
       {/* Modal de Cliente */}
       <Modal

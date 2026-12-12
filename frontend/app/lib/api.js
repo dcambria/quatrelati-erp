@@ -136,6 +136,36 @@ class ApiClient {
   }
 
   // Download de arquivo (PDF) - abre em nova aba
+  /**
+   * Baixa um arquivo forçando o download (sem abrir em nova aba).
+   * Usado para CSV; o download() acima abre PDF em nova aba.
+   */
+  async baixar(endpoint, filename) {
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
+      headers: this.getHeaders(),
+    });
+
+    if (response.status === 401) throw this.sessaoExpirada(endpoint);
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'Erro ao baixar arquivo');
+    }
+
+    const truncado = response.headers.get('X-Exportacao-Truncada') === 'true';
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+
+    return { truncado };
+  }
+
   async download(endpoint, filename) {
     const url = `${this.baseUrl}${endpoint}`;
     let response = await fetch(url, {

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Playground · Tabelas do ERP Quatrelati</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Playground gerado pela sessão "quatrelati-erp" (Claude Code) — autoria: Daniel Cambría -->
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--tx:#e6e8ee;--mut:#8b93a5;--acc:#D4A017;--blue:#3B82F6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header.top{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header.top h1{font-size:16px;margin:0}
+header.top span{color:var(--mut);font-size:12px}
+.layout{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 50px)}
+aside{border-right:1px solid var(--line);padding:16px;overflow:auto;max-height:calc(100vh - 50px);position:sticky;top:0}
+aside h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:18px 0 8px}
+aside h3:first-child{margin-top:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button,.pre button{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer}
+.seg button.on,.pre button.on{border-color:var(--acc);color:var(--acc)}
+.pre{display:flex;flex-direction:column;gap:4px}
+.pre button{text-align:left}
+.pre button small{display:block;color:var(--mut);font-size:11px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:12px;margin:5px 0;cursor:pointer}
+main{padding:16px 20px;min-width:0}
+.tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:none;border:1px solid var(--line);color:var(--mut);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--panel);color:var(--tx);border-color:var(--acc)}
+.stage{border-radius:10px;padding:16px;transition:background .2s}
+.stage.light{background:#f3f4f6;color:#111827}
+.stage.dark{background:#0b0d12;color:#e5e7eb}
+.frame{margin:0 auto;transition:max-width .2s}
+.find{margin:14px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px}
+.find h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.find ul{margin:0;padding-left:18px;color:#cbd0dc;font-size:13px}
+.find li{margin:3px 0}
+.find code{color:var(--acc);font-size:12px}
+.out{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px}
+.out pre{white-space:pre-wrap;margin:8px 0;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#cbd0dc}
+.out button{background:var(--acc);color:#111;border:0;border-radius:6px;padding:6px 14px;font-weight:600;cursor:pointer}
+
+/* ---------- Tabela do preview ---------- */
+.t{--pad-y:10px;--pad-x:12px;--fs:13px;width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs)}
+.stage.light .card{background:#fff;border:1px solid #e5e7eb}
+.stage.dark .card{background:#111827;border:1px solid #1f2937}
+.card{border-radius:10px;overflow:hidden}
+.scroll{overflow:auto;max-height:420px}
+.t th,.t td{padding:var(--pad-y) var(--pad-x);text-align:left;vertical-align:middle}
+.t th.r,.t td.r{text-align:right}
+.t th.c,.t td.c{text-align:center}
+.t th{position:sticky;top:0;z-index:2;font-weight:600;white-space:nowrap;user-select:none}
+.t th .sort{opacity:.45;margin-left:4px;font-size:10px}
+.t th.sorted .sort{opacity:1}
+.t.num td.n{font-variant-numeric:tabular-nums}
+/* cabeçalhos */
+.h-solid th{background:#1e3a8a;color:#fff;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+.stage.dark .h-solid th{background:#172554}
+.h-light th{background:#f9fafb;color:#4b5563;font-size:12px;border-bottom:1px solid #e5e7eb}
+.stage.dark .h-light th{background:#1a2232;color:#9ca3af;border-bottom-color:#1f2937}
+.h-min th{background:inherit;color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #e5e7eb}
+.stage.light .h-min th{background:#fff}
+.stage.dark .h-min th{background:#111827;border-bottom-color:#243044;color:#9ca3af}
+/* linhas */
+.r-div td{border-bottom:1px solid #eef0f3}
+.stage.dark .r-div td{border-bottom-color:#1f2937}
+.r-zebra tbody tr:nth-child(even) td{background:rgba(120,130,150,.07)}
+.r-gap td{border-bottom:8px solid #f3f4f6}
+.stage.dark .r-gap td{border-bottom-color:#0b0d12}
+.t tbody tr{transition:background .12s}
+.t tbody tr:hover td{background:rgba(59,130,246,.07)}
+.t tbody tr.sel td{background:rgba(59,130,246,.14)}
+.t td.first{position:relative}
+.bar-l td.first{box-shadow:inset 4px 0 0 var(--bar,transparent)}
+.mut{color:#6b7280}
+.stage.dark .mut{color:#9ca3af}
+.strong{font-weight:600}
+.ellip{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{display:block;font-size:11.5px;color:#6b7280}
+.stage.dark .sub{color:#9ca3af}
+/* status */
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.ok{background:#dcfce7;color:#166534}.pill.wait{background:#fef3c7;color:#92400e}.pill.late{background:#fee2e2;color:#991b1b}.pill.off{background:#e5e7eb;color:#374151}
+.stage.dark .pill.ok{background:rgba(34,197,94,.16);color:#86efac}
+.stage.dark .pill.wait{background:rgba(212,160,23,.18);color:#fcd34d}
+.stage.dark .pill.late{background:rgba(239,68,68,.18);color:#fca5a5}
+.stage.dark .pill.off{background:#273244;color:#cbd5e1}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:currentColor}
+.dtx{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.dtx.ok{color:#16a34a}.dtx.wait{color:#b45309}.dtx.late{color:#dc2626}.dtx.off{color:#6b7280}
+.stage.dark .dtx.wait{color:#fbbf24}
+/* ações */
+.act{display:flex;gap:2px;justify-content:flex-end;align-items:center}
+.act button{background:none;border:0;border-radius:6px;padding:5px;cursor:pointer;color:#6b7280;display:inline-flex}
+.act button:hover{background:rgba(120,130,150,.18);color:inherit}
+.act.hover{opacity:0;transition:opacity .12s}
+tr:hover .act.hover,tr.sel .act.hover{opacity:1}
+svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chev{width:14px;height:14px}
+/* chip de papel/ação do log */
+.tag{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11.5px;font-weight:600;background:rgba(120,130,150,.16)}
+.tag.b{background:rgba(59,130,246,.16);color:#2563eb}.tag.g{background:rgba(34,197,94,.16);color:#15803d}.tag.r{background:rgba(239,68,68,.16);color:#dc2626}
+.stage.dark .tag.b{color:#93c5fd}.stage.dark .tag.g{color:#86efac}.stage.dark .tag.r{color:#fca5a5}
+.toolbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:12px}
+.toolbar b{font-weight:600}
+.empty td{text-align:center;padding:36px;color:#9ca3af}
+.sk{height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(120,130,150,.15),rgba(120,130,150,.3),rgba(120,130,150,.15));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+/* modo celular: vira lista de cartões */
+.m-card{display:flex;flex-direction:column;gap:8px}
+.m-item{border-radius:10px;padding:12px;display:grid;gap:6px}
+.stage.light .m-item{background:#fff;border:1px solid #e5e7eb}
+.stage.dark .m-item{background:#111827;border:1px solid #1f2937}
+.m-item .l1{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.m-item .l2{display:flex;justify-content:space-between;color:#6b7280;font-size:12.5px}
+.m-item.late{border-left:4px solid #ef4444}.m-item.wait{border-left:4px solid #d4a017}.m-item.ok{border-left:4px solid #22c55e}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Tabelas do ERP · revisão de UX/UI</h1>
+  <span>Sessão: quatrelati-erp · Autoria: Daniel Cambría · Nada foi implementado — escolha, copie o prompt e aprove.</span>
+</header>
+<div class="layout">
+<aside id="ctl"></aside>
+<main>
+  <div class="tabs" id="tabs"></div>
+  <div class="stage light" id="stage"><div class="frame" id="frame"></div></div>
+  <div class="find" id="find"></div>
+  <div class="out">
+    <b>Prompt para implementar</b>
+    <pre id="prompt"></pre>
+    <button id="copy">Copiar prompt</button>
+  </div>
+</main>
+</div>
+
+<script>
+/* ---------- Ícones (Lucide, inline) ---------- */
+const I = {
+  eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+  more:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
+  down:'<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  right:'<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  box:'<svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+  pin:'<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+};
+
+/* ---------- Dados de exemplo ---------- */
+const PEDIDOS=[
+ {n:'PED-2041',d:'10/12',c:'Mercado São Jorge',nf:'48211',kg:'1.240,0',cx:'62',u:'R$ 38,40',t:'R$ 47.616,00',e:'12/12',s:'wait'},
+ {n:'PED-2040',d:'09/12',c:'Padaria Bela Vista',nf:'48198',kg:'320,0',cx:'16',u:'R$ 41,10',t:'R$ 13.152,00',e:'11/12',s:'late'},
+ {n:'PED-2039',d:'09/12',c:'Empório do Queijo Ltda.',nf:'48190',kg:'860,0',cx:'43',u:'R$ 39,75',t:'R$ 34.185,00',e:'10/12',s:'ok'},
+ {n:'PED-2038',d:'06/12',c:'Rede Santa Clara',nf:'—',kg:'2.100,0',cx:'105',u:'R$ 37,90',t:'R$ 79.590,00',e:'14/12',s:'wait'},
+ {n:'PED-2037',d:'05/12',c:'Restaurante Dona Lúcia',nf:'48150',kg:'180,0',cx:'9',u:'R$ 42,00',t:'R$ 7.560,00',e:'06/12',s:'ok'},
+ {n:'PED-2036',d:'04/12',c:'Casa de Frios Moreira',nf:'—',kg:'540,0',cx:'27',u:'R$ 40,20',t:'R$ 21.708,00',e:'—',s:'off'},
+];
+const SLBL={ok:'Entregue',wait:'Pendente',late:'Atrasado',off:'Cancelado'};
+const CLIENTES=[
+ {n:'Mercado São Jorge',cid:'Campinas/SP',ct:'Ricardo Alves',tel:'(19) 3254-8811',em:'compras@saojorge.com.br',v:'Marcos',p:48},
+ {n:'Padaria Bela Vista',cid:'São Paulo/SP',ct:'Tereza Nunes',tel:'(11) 98812-4410',em:'tereza@padariabelavista.com.br',v:'Marcos',p:31},
+ {n:'Empório do Queijo Ltda.',cid:'Jundiaí/SP',ct:'Paulo Mendes',tel:'(11) 4521-7700',em:'paulo@emporiodoqueijo.com.br',v:'Camila',p:27},
+ {n:'Rede Santa Clara',cid:'Sorocaba/SP',ct:'Helena Costa',tel:'(15) 3233-9090',em:'suprimentos@santaclara.com.br',v:'Camila',p:19},
+ {n:'Restaurante Dona Lúcia',cid:'Santos/SP',ct:'Lúcia Ferraz',tel:'(13) 99771-2038',em:'lucia@donalucia.com.br',v:'Marcos',p:12},
+];
+const ATIV=[
+ {a:'Login',ac:'g',u:'Daniel Cambría',en:'Sessão',dt:'Entrou pelo bit-auth',ip:'187.12.44.9 · Chrome/macOS',h:'12/12 09:41'},
+ {a:'Criar',ac:'b',u:'Marcos Lima',en:'Pedido PED-2041',dt:'62 caixas · Mercado São Jorge',ip:'177.9.31.200 · Safari/iOS',h:'12/12 09:12'},
+ {a:'Editar',ac:'',u:'Camila Rocha',en:'Cliente #118',dt:'Telefone alterado',ip:'189.40.2.77 · Edge/Windows',h:'11/12 17:30'},
+ {a:'Excluir',ac:'r',u:'Daniel Cambría',en:'Pedido PED-2033',dt:'Orçamento descartado',ip:'187.12.44.9 · Chrome/macOS',h:'11/12 15:02'},
+ {a:'Entregar',ac:'g',u:'Marcos Lima',en:'Pedido PED-2039',dt:'Marcado como entregue',ip:'177.9.31.200 · Safari/iOS',h:'10/12 16:48'},
+];
+const ERROS=[
+ {t:'500',tc:'r',m:'Falha ao gerar PDF do pedido',ep:'POST /api/pedidos/2041/pdf',u:'Marcos Lima',ip:'177.9.31.200',h:'12/12 09:14'},
+ {t:'401',tc:'',m:'Token expirado',ep:'GET /api/clientes',u:'Camila Rocha',ip:'189.40.2.77',h:'11/12 17:29'},
+ {t:'422',tc:'b',m:'CNPJ inválido no cadastro',ep:'POST /api/clientes',u:'Camila Rocha',ip:'189.40.2.77',h:'11/12 17:25'},
+ {t:'500',tc:'r',m:'Timeout ao consultar CEP',ep:'GET /api/cep/13015000',u:'Marcos Lima',ip:'177.9.31.200',h:'10/12 11:03'},
+];
+
+/* ---------- Estado ---------- */
+const DEFAULTS={tab:'pedidos',theme:'light',device:'desktop',density:'normal',header:'solid',rows:'gap',status:'bar',actions:'always',tabular:false,sticky:true,toolbar:false,select:false,expand:true,zebraHover:true,loading:false,empty:false};
+const state={...DEFAULTS};
+const PRESETS={
+ atual:{label:'Atual',sub:'Como o sistema está hoje',v:{}},
+ limpo:{label:'Limpo (recomendado)',sub:'Cabeçalho claro, divisórias finas, selo de status, ações no hover, números alinhados',v:{header:'light',rows:'div',status:'pill',actions:'hover',tabular:true,toolbar:true,select:true}},
+ denso:{label:'Denso (operação)',sub:'Mais linhas por tela, indicador lateral + ponto de status',v:{header:'min',rows:'zebra',status:'dot',actions:'hover',density:'compact',tabular:true,toolbar:true,select:true}},
+ amplo:{label:'Confortável',sub:'Respiro maior, ações sempre visíveis; bom para telas touch',v:{header:'light',rows:'div',status:'pill',actions:'always',density:'comfortable',tabular:true,toolbar:true}},
+};
+const TABS=[['pedidos','Pedidos'],['clientes','Clientes'],['atividades','Atividades · log'],['erros','Atividades · erros']];
+const OPT={
+ theme:[['light','Claro'],['dark','Escuro']],
+ device:[['desktop','Desktop'],['mobile','Celular (cartões)']],
+ density:[['compact','Compacta'],['normal','Normal'],['comfortable','Confortável']],
+ header:[['solid','Azul sólido (atual)'],['light','Cinza claro'],['min','Minimalista']],
+ rows:[['gap','Espaço entre linhas (atual)'],['div','Divisórias'],['zebra','Zebra']],
+ status:[['bar','Barra lateral (atual)'],['pill','Selo colorido'],['dot','Ponto + texto'],['both','Barra + selo']],
+ actions:[['always','Sempre visíveis (atual)'],['hover','Ao passar o mouse'],['kebab','Menu ⋮']],
+};
+const CHK=[['tabular','Números tabulares (alinhamento de casas)'],['sticky','Cabeçalho fixo na rolagem'],['toolbar','Barra de contagem/ordenação acima da tabela'],['select','Seleção em lote (checkbox)'],['expand','Expandir itens do pedido'],['loading','Simular carregamento (skeleton)'],['empty','Simular lista vazia']];
+
+/* ---------- Controles ---------- */
+function seg(key){return `<div class="seg">${OPT[key].map(([v,l])=>`<button data-k="${key}" data-v="${v}" class="${state[key]===v?'on':''}">${l}</button>`).join('')}</div>`}
+function renderControls(){
+  const el=document.getElementById('ctl');
+  el.innerHTML=`<h3>Presets</h3><div class="pre">${Object.entries(PRESETS).map(([k,p])=>`<button data-p="${k}" class="${state._p===k?'on':''}">${p.label}<small>${p.sub}</small></button>`).join('')}</div>
+  <h3>Visualização</h3>${seg('theme')}<div style="height:6px"></div>${seg('device')}
+  <h3>Densidade</h3>${seg('density')}
+  <h3>Cabeçalho</h3>${seg('header')}
+  <h3>Linhas</h3>${seg('rows')}
+  <h3>Status</h3>${seg('status')}
+  <h3>Ações por linha</h3>${seg('actions')}
+  <h3>Recursos</h3>${CHK.map(([k,l])=>`<label class="chk"><input type="checkbox" data-c="${k}" ${state[k]?'checked':''}> ${l}</label>`).join('')}`;
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{state[b.dataset.k]=b.dataset.v;state._p=null;updateAll()});
+  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{Object.assign(state,DEFAULTS,{tab:state.tab,theme:state.theme,device:state.device},PRESETS[b.dataset.p].v,{_p:b.dataset.p});updateAll()});
+  el.querySelectorAll('[data-c]').forEach(b=>b.onchange=()=>{state[b.dataset.c]=b.checked;state._p=null;updateAll()});
+}
+function renderTabs(){
+  const el=document.getElementById('tabs');
+  el.innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${state.tab===k?'on':''}">${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.t;updateAll()});
+}
+
+/* ---------- Helpers de tabela ---------- */
+const PAD={compact:['5px','10px','12.5px'],normal:['10px','12px','13px'],comfortable:['15px','16px','14px']};
+const BAR={ok:'#22c55e',wait:'#d4a017',late:'#ef4444',off:'#9ca3af'};
+let selected=new Set(),sort={pedidos:['n',1],clientes:['n',1]},expanded=new Set(['PED-2041']);
+function statusCell(s){
+  const m=state.status;
+  if(m==='pill'||m==='both')return `<span class="pill ${s}">${SLBL[s]}</span>`;
+  if(m==='dot')return `<span class="dtx ${s}"><span class="dot"></span>${SLBL[s]}</span>`;
+  return `<span class="dtx ${s}">${SLBL[s]}</span>`;
+}
+function actions(buttons){
+  if(state.actions==='kebab')return `<div class="act"><button title="Mais ações">${I.more}</button></div>`;
+  return `<div class="act ${state.actions==='hover'?'hover':''}">${buttons.join('')}</div>`;
+}
+const B=(ic,t)=>`<button title="${t}" aria-label="${t}">${I[ic]}</button>`;
+function th(label,key,cls=''){
+  const s=sort[state.tab];const on=s&&s[0]===key;
+  const ar=on?(s[1]>0?'▲':'▼'):'↕';
+  return `<th class="${cls} ${on?'sorted':''}" ${on?`aria-sort="${s[1]>0?'ascending':'descending'}"`:''}>${label}${key?`<span class="sort">${ar}</span>`:''}</th>`;
+}
+function tableClass(){
+  return ['t',{solid:'h-solid',light:'h-light',min:'h-min'}[state.header],{gap:'r-gap',div:'r-div',zebra:'r-zebra r-div'}[state.rows],(state.status==='bar'||state.status==='both')?'bar-l':'',state.tabular?'num':''].join(' ');
+}
+function wrap(inner,count,noun){
+  const tb=state.toolbar?`<div class="toolbar"><span><b>${count}</b> ${noun}</span><span class="mut">Ordenado por ${state.tab==='pedidos'?'Pedido':'Cliente'} ↑ · <a style="color:#3b82f6">Exportar CSV</a></span></div>`:'';
+  const [py,px,fs]=PAD[state.density];
+  return `<div class="card">${tb}<div class="scroll" style="${state.sticky?'':'max-height:none'}"><table class="${tableClass()}" style="--pad-y:${py};--pad-x:${px};--fs:${fs}"><thead>${inner.head}</thead><tbody>${inner.body}</tbody></table></div></div>`;
+}
+function skeleton(cols,n=5){return Array.from({length:n},()=>`<tr>${Array.from({length:cols},()=>`<td><div class="sk"></div></td>`).join('')}</tr>`).join('')}
+function emptyRow(cols,msg){return `<tr class="empty"><td colspan="${cols}">${msg}</td></tr>`}
+
+/* ---------- Pedidos ---------- */
+function tablePedidos(){
+  const cols=9+(state.select?1:0)+(state.expand?1:0);
+  const head=`<tr>${state.select?'<th style="width:36px"><input type="checkbox"></th>':''}${state.expand?'<th style="width:28px"></th>':''}${th('Pedido','n')}${th('Data','d')}${th('Cliente','c')}${th('NF','nf')}${th('Peso (kg)','kg','r')}${th('Cx','cx','r')}${th('Unit. méd.','u','r')}${th('Total','t','r')}${th('Entrega','e','c')}${th('Status','s','c')}<th class="r" style="width:1%"></th></tr>`;
+  let body;
+  if(state.loading)body=skeleton(cols+2);
+  else if(state.empty)body=emptyRow(cols+2,'Nenhum pedido neste período');
+  else body=PEDIDOS.map(p=>{
+    const sel=selected.has(p.n),ex=expanded.has(p.n);
+    const rowBar=(state.status==='bar'||state.status==='both')?`style="--bar:${BAR[p.s]}"`:'';
+    const main=`<tr class="${sel?'sel':''}" ${rowBar}>
+      ${state.select?`<td class="first"><input type="checkbox" ${sel?'checked':''} data-sel="${p.n}"></td>`:''}
+      ${state.expand?`<td class="${state.select?'':'first'}"><button data-ex="${p.n}" style="background:none;border:0;cursor:pointer;color:inherit;opacity:.6">${ex?I.down:I.right}</button></td>`:''}
+      <td class="${!state.select&&!state.expand?'first':''} strong">${p.n}</td><td class="mut n">${p.d}</td><td class="strong"><span class="ellip" style="display:block">${p.c}</span></td><td class="mut n">${p.nf}</td>
+      <td class="r n">${p.kg}</td><td class="r n">${p.cx}</td><td class="r n mut">${p.u}</td><td class="r n strong">${p.t}</td><td class="c n ${p.s==='late'?'strong':''}" ${p.s==='late'?'style="color:#dc2626"':''}>${p.e}</td><td class="c">${statusCell(p.s)}</td>
+      <td>${actions([B('eye','Ver'),B('edit','Editar'),B('check','Marcar entregue'),B('trash','Cancelar')])}</td></tr>`;
+    const sub=(state.expand&&ex)?`<tr><td colspan="${cols+2}" style="padding-top:0;padding-bottom:10px"><div style="display:flex;gap:18px;align-items:center;font-size:12.5px;padding:8px 12px;border-radius:8px;background:rgba(120,130,150,.09)"><span style="display:inline-flex;gap:6px;align-items:center">${I.box}<b>Queijo muçarela 4 kg</b></span><span class="mut">40 cx · 800 kg · R$ 38,40/kg</span><span style="display:inline-flex;gap:6px;align-items:center">${I.box}<b>Queijo prato 3 kg</b></span><span class="mut">22 cx · 440 kg · R$ 38,40/kg</span></div></td></tr>`:'';
+    return main+sub;
+  }).join('');
+  return wrap({head,body},state.empty?0:PEDIDOS.length,'pedidos');
+}
+
+/* ---------- Clientes ---------- */
+function tableClientes(){
+  const cols=8+(state.select?1:0);
+  const head=`<tr>${state.select?'<th style="width:36px"><input type="checkbox"></th>':''}${th('Cliente','n')}${th('Localização','cid')}${th('Contato','ct')}${th('Telefone','tel')}${th('E-mail','em')}${th('Vendedor','v')}${th('Pedidos','p','r')}<th class="r"></th></tr>`;
+  let body;
+  if(state.loading)body=skeleton(cols);
+  else if(state.empty)body=emptyRow(cols,'Nenhum cliente encontrado');
+  else body=CLIENTES.map(c=>{
+    const sel=selected.has(c.n);
+    return `<tr class="${sel?'sel':''}">${state.select?`<td class="first"><input type="checkbox" ${sel?'checked':''} data-sel="${c.n}"></td>`:''}
+    <td class="${state.select?'':'first'} strong"><span class="ellip" style="display:block">${c.n}</span></td>
+    <td><span style="display:inline-flex;gap:5px;align-items:center" class="mut">${I.pin}${c.cid}</span></td>
+    <td>${c.ct}</td><td class="n mut">${c.tel}</td><td class="mut"><span class="ellip" style="display:block;max-width:200px">${c.em}</span></td><td>${c.v}</td>
+    <td class="r n strong">${c.p}</td><td>${actions([B('eye','Ver'),B('edit','Editar'),B('trash','Excluir')])}</td></tr>`}).join('');
+  return wrap({head,body},state.empty?0:CLIENTES.length,'clientes');
+}
+
+/* ---------- Atividades ---------- */
+function tableAtiv(){
+  const head=`<tr>${th('Ação')}${th('Usuário')}${th('Entidade')}${th('Detalhes')}${th('IP / Dispositivo')}${th('Data/hora','','r')}</tr>`;
+  const body=state.loading?skeleton(6):state.empty?emptyRow(6,'Sem atividades no período'):ATIV.map(a=>`<tr><td class="first"><span class="tag ${a.ac}">${a.a}</span></td><td class="strong">${a.u}</td><td>${a.en}</td><td class="mut">${a.dt}</td><td class="mut n">${a.ip}</td><td class="r n mut">${a.h}</td></tr>`).join('');
+  return wrap({head,body},ATIV.length,'registros');
+}
+function tableErros(){
+  const head=`<tr>${th('Tipo')}${th('Mensagem')}${th('Endpoint')}${th('Usuário')}${th('IP')}${th('Data/hora','','r')}</tr>`;
+  const body=state.loading?skeleton(6):state.empty?emptyRow(6,'Nenhum erro registrado'):ERROS.map(e=>`<tr><td class="first"><span class="tag ${e.tc}">${e.t}</span></td><td class="strong">${e.m}</td><td class="n"><code style="font-size:12px">${e.ep}</code></td><td>${e.u}</td><td class="n mut">${e.ip}</td><td class="r n mut">${e.h}</td></tr>`).join('');
+  return wrap({head,body},ERROS.length,'erros');
+}
+
+/* ---------- Celular: cartões ---------- */
+function mobile(){
+  if(state.tab==='pedidos')return `<div class="m-card">${PEDIDOS.map(p=>`<div class="m-item ${p.s}"><div class="l1"><b>${p.n}</b>${statusCell(p.s)}</div><div>${p.c}</div><div class="l2"><span>${p.cx} cx · ${p.kg} kg</span><b style="color:inherit">${p.t}</b></div><div class="l2"><span>Entrega ${p.e}</span><span>NF ${p.nf}</span></div></div>`).join('')}</div>`;
+  if(state.tab==='clientes')return `<div class="m-card">${CLIENTES.map(c=>`<div class="m-item"><div class="l1"><b>${c.n}</b><span class="tag">${c.p} pedidos</span></div><div class="l2"><span>${c.ct}</span><span>${c.cid}</span></div><div class="l2"><span>${c.tel}</span><span>${c.v}</span></div></div>`).join('')}</div>`;
+  if(state.tab==='atividades')return `<div class="m-card">${ATIV.map(a=>`<div class="m-item"><div class="l1"><span class="tag ${a.ac}">${a.a}</span><span class="mut">${a.h}</span></div><div><b>${a.u}</b> · ${a.en}</div><div class="l2"><span>${a.dt}</span></div></div>`).join('')}</div>`;
+  return `<div class="m-card">${ERROS.map(e=>`<div class="m-item"><div class="l1"><span class="tag ${e.tc}">${e.t}</span><span class="mut">${e.h}</span></div><div><b>${e.m}</b></div><div class="l2"><code>${e.ep}</code></div></div>`).join('')}</div>`;
+}
+
+/* ---------- Diagnóstico por tabela (do código atual) ---------- */
+const FIND={
+ pedidos:['<code>pedidos/components/TabelaPedidos.js</code>: cabeçalho azul sólido em caixa-alta com texto branco é o mais pesado do sistema e diferente das outras tabelas.','O espaço entre pedidos é uma <code>&lt;tr&gt;</code> vazia de 8 px (<code>h-2</code>) — linha fantasma para leitor de tela e para a ordenação; trocar por divisória ou <code>border-spacing</code>.','Altura fixa <code>max-h-[calc(100vh-420px)]</code>: em tela baixa a tabela fica minúscula, em tela alta sobra vazio.','Cabeçalhos ordenáveis são <code>&lt;th onClick&gt;</code> sem teclado nem <code>aria-sort</code>.','Cinco ações por linha sempre visíveis competem com os dados; sem seleção em lote nem contagem de resultados.','Números sem <code>tabular-nums</code>: R$ e kg não alinham casa a casa.'],
+ clientes:['<code>clientes/page.js:945</code> e <code>:1273</code>: cabeçalho e corpo são <b>duas tabelas</b> com <code>colgroup</code> duplicado. Com barra de rolagem as colunas desalinham e leitor de tela perde a relação cabeçalho–célula.','Estilo de cabeçalho próprio (cinza, <code>text-sm</code> sem caixa-alta) — o segundo dos três estilos.','Seleção máxima de 10 para rotas é limite escondido; o botão do cabeçalho diz "selecionar primeiros 10" só no tooltip.','Em celular a tabela de 9 colunas com <code>table-fixed</code> em porcentagem trunca e-mail e telefone; já existe visão em cartões — vale ser a padrão abaixo de 768 px.'],
+ atividades:['<code>atividades/page.js:595</code>: terceiro estilo (<code>px-6 py-3</code>, <code>text-xs</code> cinza, <code>divide-y</code>) — maior padding horizontal do sistema, sem hover de linha consistente.','Ação sem cor semântica: "Criar", "Editar", "Excluir" têm o mesmo peso visual; selo colorido acelera varredura do log.','IP e dispositivo na mesma célula, com data/hora ao final alinhada à esquerda; data é a chave de leitura de um log e deveria vir primeiro ou alinhada à direita com tabular.'],
+ erros:['<code>atividades/page.js:844</code>: mesma tabela, mesma ausência de hierarquia; o código HTTP (500/401/422) merece selo colorido por gravidade.','Endpoint em fonte proporcional; em monoespaçada separa método e caminho de relance.','Sem estado de lista vazia positivo ("nenhum erro") nem skeleton próprio.'],
+};
+function renderFind(){
+  const g=state.tab==='pedidos'?'Pedidos':state.tab==='clientes'?'Clientes':state.tab==='atividades'?'Atividades · log':'Atividades · erros';
+  document.getElementById('find').innerHTML=`<h4>Diagnóstico — ${g}</h4><ul>${FIND[state.tab].map(f=>`<li>${f}</li>`).join('')}</ul>
+  <h4 style="margin-top:12px">Transversal</h4><ul><li>Três estilos de cabeçalho e três paddings convivem (<code>py-3 px-3</code>, <code>py-2.5 px-4</code>, <code>py-3 px-6</code>). Falta um componente único <code>DataTable</code> em <code>app/components/ui/</code>.</li><li><code>Loading.js</code> traz um skeleton de tabela próprio, que não espelha nenhuma das três.</li><li>Produtos, Usuários e Contatos já são listas de cartões (sem <code>&lt;table&gt;</code>) — ficam fora, a não ser que você peça o contrário.</li></ul>`;
+}
+
+/* ---------- Prompt ---------- */
+function updatePrompt(){
+  const p=[];const d=DEFAULTS;
+  if(state.header!==d.header)p.push(`cabeçalho ${{light:'cinza claro com texto cinza, sem caixa-alta pesada',min:'minimalista (fundo da tabela, texto cinza em caixa-alta pequena, linha inferior de 2 px)'}[state.header]}`);
+  if(state.rows!==d.rows)p.push(state.rows==='div'?'linhas separadas por divisória fina, sem a linha-espaçador vazia':'linhas zebradas com divisória fina, sem a linha-espaçador vazia');
+  if(state.density!==d.density)p.push(`densidade ${{compact:'compacta (padding vertical ~5 px)',comfortable:'confortável (padding vertical ~15 px)'}[state.density]}`);
+  if(state.status!==d.status)p.push(`status ${{pill:'em selo colorido (verde/âmbar/vermelho/cinza)',dot:'com ponto colorido + texto',both:'com barra lateral e selo'}[state.status]}`);
+  if(state.actions!==d.actions)p.push(state.actions==='hover'?'ações da linha visíveis só ao passar o mouse (e sempre visíveis no foco por teclado e no toque)':'ações recolhidas em um menu ⋮');
+  if(state.tabular)p.push('números com tabular-nums, alinhados à direita');
+  if(!state.sticky)p.push('sem cabeçalho fixo');
+  if(state.toolbar)p.push('barra acima com contagem de resultados e exportar CSV');
+  if(state.select)p.push('seleção em lote por checkbox');
+  if(!state.expand)p.push('sem expansão de itens do pedido');
+  const base='Revise todas as tabelas do ERP (Pedidos em TabelaPedidos.js, Clientes e Atividades — log e erros — nas respectivas page.js) criando UM componente DataTable em frontend/app/components/ui/ e migrando as quatro para ele, para que cabeçalho, padding, hover, ordenação e estados (carregando/vazio) sejam idênticos.';
+  const extra=[
+    'Junte cabeçalho e corpo de Clientes numa única <table>.',
+    'Cabeçalhos ordenáveis viram <button> com aria-sort.',
+    'Abaixo de 768 px, exiba cartões em vez da tabela.',
+    'Skeleton e estado vazio saem do mesmo componente (substitui o de Loading.js).',
+    'Mantenha dark mode e a paleta Quatrelati; ícones Lucide, sem emojis.',
+    state.device==='mobile'?'Priorize a visão em cartões no celular, como mostrada no playground.':'',
+  ].filter(Boolean).join(' ');
+  document.getElementById('prompt').textContent=`${base}\n\nEscolhas visuais: ${p.length?p.join('; ')+'.':'manter o visual atual de cada tabela, só unificando a base (sem mudar aparência).'}\n\n${extra}\n\nAntes de implementar, apresente o plano e o escopo de arquivos; ao final, bump de versão (frontend/package.json, backend/package.json, README.md).`;
+}
+
+/* ---------- Loop ---------- */
+function updateAll(){
+  renderControls();renderTabs();
+  const stage=document.getElementById('stage');stage.className='stage '+state.theme;
+  const fr=document.getElementById('frame');fr.style.maxWidth=state.device==='mobile'?'380px':'100%';
+  fr.innerHTML=state.device==='mobile'?mobile():{pedidos:tablePedidos,clientes:tableClientes,atividades:tableAtiv,erros:tableErros}[state.tab]();
+  fr.querySelectorAll('[data-sel]').forEach(c=>c.onchange=()=>{c.checked?selected.add(c.dataset.sel):selected.delete(c.dataset.sel);updateAll()});
+  fr.querySelectorAll('[data-ex]').forEach(c=>c.onclick=()=>{const k=c.dataset.ex;expanded.has(k)?expanded.delete(k):expanded.add(k);updateAll()});
+  renderFind();updatePrompt();
+}
+document.getElementById('copy').onclick=function(){navigator.clipboard.writeText(document.getElementById('prompt').textContent);this.textContent='Copiado!';setTimeout(()=>this.textContent='Copiar prompt',1400)};
+updateAll();
+</script>
+</body>
+</html>

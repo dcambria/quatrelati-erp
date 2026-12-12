@@ -1,5 +1,6 @@
 // =====================================================
 // Rotas de Logs de Atividade e Erros
+// v1.4.0 - Exportação CSV completa (atividades e erros)
 // v1.3.1 - Corrigido bug dias=0 na limpeza
 // Apenas superadmins podem acessar
 // =====================================================
@@ -7,10 +8,80 @@
 const express = require('express');
 const router = express.Router();
 const { authMiddleware, superadminOnly } = require('../middleware/auth');
+const { gerarCsv } = require('../utils/csv');
 
 // Todas as rotas requerem autenticação e nível superadmin
 router.use(authMiddleware);
 router.use(superadminOnly);
+
+// Limite de linhas por exportação (proteção do servidor)
+const LIMITE_EXPORTACAO = 50000;
+
+/**
+ * Monta o WHERE dos logs de atividade (usado pela listagem e pela exportação)
+ */
+function filtrosAtividade(query) {
+    const { user_id, action, entity, data_inicio, data_fim } = query;
+    const conds = [];
+    const params = [];
+    if (user_id) { params.push(parseInt(user_id)); conds.push(`user_id = $${params.length}`); }
+    if (action) { params.push(action); conds.push(`action = $${params.length}`); }
+    if (entity) { params.push(entity); conds.push(`entity = $${params.length}`); }
+    if (data_inicio) { params.push(data_inicio); conds.push(`created_at >= $${params.length}`); }
+    if (data_fim) { params.push(data_fim); conds.push(`created_at <= $${params.length}::date + interval '1 day'`); }
+    return { where: conds.length ? `WHERE ${conds.join(' AND ')}` : '', params };
+}
+
+/**
+ * Monta o WHERE dos logs de erro (usado pela listagem e pela exportação)
+ */
+function filtrosErro(query) {
+    const { user_id, error_type, endpoint, data_inicio, data_fim } = query;
+    const conds = [];
+    const params = [];
+    if (user_id) { params.push(parseInt(user_id)); conds.push(`user_id = $${params.length}`); }
+    if (error_type) { params.push(error_type); conds.push(`error_type = $${params.length}`); }
+    if (endpoint) { params.push(`%${endpoint}%`); conds.push(`endpoint ILIKE $${params.length}`); }
+    if (data_inicio) { params.push(data_inicio); conds.push(`created_at >= $${params.length}`); }
+    if (data_fim) { params.push(data_fim); conds.push(`created_at <= $${params.length}::date + interval '1 day'`); }
+    return { where: conds.length ? `WHERE ${conds.join(' AND ')}` : '', params };
+}
+
+const COLUNAS_ATIVIDADE = [
+    { chave: 'created_at', titulo: 'Data/hora' },
+    { chave: 'action', titulo: 'Ação' },
+    { chave: 'user_nome', titulo: 'Usuário' },
+    { chave: 'user_nivel', titulo: 'Nível' },
+    { chave: 'entity', titulo: 'Entidade' },
+    { chave: 'entity_id', titulo: 'ID da entidade' },
+    { chave: 'entity_name', titulo: 'Nome da entidade' },
+    { chave: 'details', titulo: 'Detalhes' },
+    { chave: 'ip_address', titulo: 'IP' },
+    { chave: 'user_agent', titulo: 'Dispositivo' },
+];
+
+const COLUNAS_ERRO = [
+    { chave: 'created_at', titulo: 'Data/hora' },
+    { chave: 'error_type', titulo: 'Tipo' },
+    { chave: 'error_message', titulo: 'Mensagem' },
+    { chave: 'method', titulo: 'Método' },
+    { chave: 'endpoint', titulo: 'Endpoint' },
+    { chave: 'user_nome', titulo: 'Usuário' },
+    { chave: 'user_nivel', titulo: 'Nível' },
+    { chave: 'ip_address', titulo: 'IP' },
+    { chave: 'user_agent', titulo: 'Dispositivo' },
+];
+
+/**
+ * Envia o CSV como download
+ */
+function enviarCsv(res, nomeBase, colunas, linhas) {
+    const carimbo = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${nomeBase}-${carimbo}.csv"`);
+    if (linhas.length >= LIMITE_EXPORTACAO) res.setHeader('X-Exportacao-Truncada', 'true');
+    res.send(gerarCsv(colunas, linhas));
+}
 
 /**
  * GET /api/logs
@@ -18,60 +89,10 @@ router.use(superadminOnly);
  */
 router.get('/', async (req, res) => {
     try {
-        const {
-            user_id,
-            action,
-            entity,
-            data_inicio,
-            data_fim,
-            page = 1,
-            limit = 50
-        } = req.query;
+        const { page = 1, limit = 50 } = req.query;
+        const { where: whereClause, params } = filtrosAtividade(req.query);
+        const paramIndex = params.length + 1;
 
-        let whereConditions = [];
-        let params = [];
-        let paramIndex = 1;
-
-        // Filtro por usuário
-        if (user_id) {
-            whereConditions.push(`user_id = $${paramIndex}`);
-            params.push(parseInt(user_id));
-            paramIndex++;
-        }
-
-        // Filtro por ação
-        if (action) {
-            whereConditions.push(`action = $${paramIndex}`);
-            params.push(action);
-            paramIndex++;
-        }
-
-        // Filtro por entidade
-        if (entity) {
-            whereConditions.push(`entity = $${paramIndex}`);
-            params.push(entity);
-            paramIndex++;
-        }
-
-        // Filtro por data início
-        if (data_inicio) {
-            whereConditions.push(`created_at >= $${paramIndex}`);
-            params.push(data_inicio);
-            paramIndex++;
-        }
-
-        // Filtro por data fim
-        if (data_fim) {
-            whereConditions.push(`created_at <= $${paramIndex}::date + interval '1 day'`);
-            params.push(data_fim);
-            paramIndex++;
-        }
-
-        const whereClause = whereConditions.length > 0
-            ? `WHERE ${whereConditions.join(' AND ')}`
-            : '';
-
-        // Query principal
         const query = `
             SELECT *
             FROM activity_logs
@@ -105,6 +126,24 @@ router.get('/', async (req, res) => {
     } catch (error) {
         console.error('Erro ao listar logs:', error);
         res.status(500).json({ error: 'Erro ao listar logs' });
+    }
+});
+
+/**
+ * GET /api/logs/export
+ * Exporta em CSV o log de atividades inteiro, com os mesmos filtros da listagem
+ */
+router.get('/export', async (req, res) => {
+    try {
+        const { where, params } = filtrosAtividade(req.query);
+        const result = await req.db.query(
+            `SELECT * FROM activity_logs ${where} ORDER BY created_at DESC LIMIT ${LIMITE_EXPORTACAO}`,
+            params
+        );
+        enviarCsv(res, 'atividades', COLUNAS_ATIVIDADE, result.rows);
+    } catch (error) {
+        console.error('Erro ao exportar logs:', error);
+        res.status(500).json({ error: 'Erro ao exportar logs' });
     }
 });
 
@@ -230,53 +269,9 @@ router.get('/estatisticas', async (req, res) => {
  */
 router.get('/errors', async (req, res) => {
     try {
-        const {
-            user_id,
-            error_type,
-            endpoint,
-            data_inicio,
-            data_fim,
-            page = 1,
-            limit = 50
-        } = req.query;
-
-        let whereConditions = [];
-        let params = [];
-        let paramIndex = 1;
-
-        if (user_id) {
-            whereConditions.push(`user_id = $${paramIndex}`);
-            params.push(parseInt(user_id));
-            paramIndex++;
-        }
-
-        if (error_type) {
-            whereConditions.push(`error_type = $${paramIndex}`);
-            params.push(error_type);
-            paramIndex++;
-        }
-
-        if (endpoint) {
-            whereConditions.push(`endpoint ILIKE $${paramIndex}`);
-            params.push(`%${endpoint}%`);
-            paramIndex++;
-        }
-
-        if (data_inicio) {
-            whereConditions.push(`created_at >= $${paramIndex}`);
-            params.push(data_inicio);
-            paramIndex++;
-        }
-
-        if (data_fim) {
-            whereConditions.push(`created_at <= $${paramIndex}::date + interval '1 day'`);
-            params.push(data_fim);
-            paramIndex++;
-        }
-
-        const whereClause = whereConditions.length > 0
-            ? `WHERE ${whereConditions.join(' AND ')}`
-            : '';
+        const { page = 1, limit = 50 } = req.query;
+        const { where: whereClause, params } = filtrosErro(req.query);
+        const paramIndex = params.length + 1;
 
         const query = `
             SELECT *
@@ -310,6 +305,24 @@ router.get('/errors', async (req, res) => {
     } catch (error) {
         console.error('Erro ao listar error logs:', error);
         res.status(500).json({ error: 'Erro ao listar error logs' });
+    }
+});
+
+/**
+ * GET /api/logs/errors/export
+ * Exporta em CSV o log de erros inteiro, com os mesmos filtros da listagem
+ */
+router.get('/errors/export', async (req, res) => {
+    try {
+        const { where, params } = filtrosErro(req.query);
+        const result = await req.db.query(
+            `SELECT * FROM error_logs ${where} ORDER BY created_at DESC LIMIT ${LIMITE_EXPORTACAO}`,
+            params
+        );
+        enviarCsv(res, 'erros', COLUNAS_ERRO, result.rows);
+    } catch (error) {
+        console.error('Erro ao exportar error logs:', error);
+        res.status(500).json({ error: 'Erro ao exportar logs de erro' });
     }
 });
 

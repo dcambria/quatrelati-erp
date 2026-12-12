@@ -412,6 +412,16 @@ Get activity logs (superadmin only).
 | page | integer | Page number |
 | limit | integer | Items per page |
 
+### GET /logs/export
+Download the whole activity log as CSV (superadmin only), with the same filters as `GET /logs`
+(`user_id`, `action`, `entity`, `data_inicio`, `data_fim`). Ignores `page`/`limit`.
+Returns at most 50,000 rows (most recent first); when truncated the response carries the
+header `X-Exportacao-Truncada: true`. Cells starting with `=`, `+`, `-` or `@` are prefixed
+with `'` to prevent spreadsheet formula injection.
+
+### GET /logs/errors/export
+Same as above for the error log (filters: `user_id`, `error_type`, `endpoint`, `data_inicio`, `data_fim`).
+
 ### GET /logs/usuarios
 Get users who have activity.
 

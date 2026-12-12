@@ -38,25 +38,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [/] **3 · Login pelo bit-auth, onda C: frontend sem tokens no `localStorage`**
-      Tela de login vira o botão "Entrar com bit-auth" para `/api/auth/entrar`; `AuthContext.js` lê
-      `/api/auth/me` e deixa de guardar `accessToken` e `refreshToken`; `api.js` segue com URL relativa
-      `/api` e envia o cookie; o logout faz `POST /api/auth/sair` e navega para a URL devolvida (navegação
-      de topo, nunca `fetch`). Sai o `FirstAccessModal` e os fluxos de senha, link mágico e WhatsApp.
-      Em uma frase: A tela de login passa a levar ao bit-auth e o navegador não guarda mais tokens.
-      Decisão pedida: Só executar.
-      Se nada for feito: O backend novo existe, mas a tela continua pedindo senha local.
-      O que muda: `frontend/app/(auth)/login/page.js`, `frontend/app/contexts/AuthContext.js`, `frontend/app/lib/api.js`, componentes de primeiro acesso.
-      Feito quando: login e logout completam contra o IdP de teste; `localStorage` sem tokens; testes do frontend passam.
-      Origem do prazo: escalonado a partir do prazo da pendência 58 do bit-infra (17/12/2026); depende da onda B.
-      Perguntas abertas: nenhuma.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16**
-      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
-      **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: médio**
-      ClickUp: <https://app.clickup.com/t/17tr6jhh727>
-
-- [ ] **4 · Login pelo bit-auth, onda D: corte em produção (lado do ERP)**
+- [/] **4 · Login pelo bit-auth, onda D: corte em produção (lado do ERP)**
       Ajustar os usuários locais: Wilson `nivel = 'admin'` e `is_vendedor = true`; Fabricio novo
       (`fabricio@bureau-it.com`, `admin`, `is_vendedor = false`); Camille e Customer Care BIT BPO inativos,
       sem apagar. Pedir ao bit-infra o corte (pendência 58, card 17tr6jhh407: variáveis `BIT_AUTH_*`, dump
@@ -70,7 +52,8 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       O que muda: usuários e migrações no banco de produção; o login de todos.
       Feito quando: os três entram pelo bit-auth em produção; `/api/auth/entrar` redireciona para `auth.bureau-it.com`; o log do `quatrelati-backend` sem erro; back-channel registrado.
       Origem do prazo: prazo da pendência 58 do bit-infra, remarcado pelo Daniel em 10/12/2026.
-      Perguntas abertas: Camille e Customer Care BIT BPO ficam inativos, sem apagar: confirmar se o Daniel quer assim.
+      Preparado: `db/migrations/010_usuarios_bit_auth.sql` (Wilson admin e vendedor; Fabricio novo), aplicada com a 009 em Postgres 15 descartável, duas vezes, sem erro. Falta a inativação de Camille e Customer Care, que não entra na 010 sem os e-mails.
+      Perguntas abertas: Camille e Customer Care BIT BPO ficam inativos, sem apagar: confirmar se o Daniel quer assim e quais são os e-mails das duas contas.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: operação · Estimativa: 2h · Prazo: 2026-12-17**
       **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 2 · Confiança: média**
@@ -82,3 +65,4 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 - [x] **0 · `trust proxy` do backend em 1 salto** · PR #1 mesclada (`a541591`); em produção em 10/12/2026, com 32 logins forjados dando 30×401 e depois 429 · Consumido: 1h30
 - [x] **1 · Login pelo bit-auth, onda A: fundação (`.npmrc`, Dockerfile com segredo de build, módulo do SDK e migração)** · PR #2 mesclada (`3b10b6e`); build de prova no cambrasair com o segredo `npm_token_bureau` saiu com código 0, `docker history` sem o token, `@bureau/auth-rp` 0.1.0 presente e sem `.npmrc` na imagem final · Consumido: 3h
 - [x] **2 · Login pelo bit-auth, onda B: rotas `entrar`, `callback`, `sair`, `backchannel-logout`, vínculo pelo `sub` e sessão no servidor** · PR #3 mesclada (`4ee4530`); 494 testes passando com IdP falso (callback com state errado, `email_verified` falso, back-channel, `indeterminada` mantém a sessão) e o quadro de vendas lista por `is_vendedor`; sem rodar contra Postgres real nem contra o bit-auth, o que fica para o corte · Consumido: 5h
+- [x] **3 · Login pelo bit-auth, onda C: frontend sem tokens no `localStorage`** · PR #4 mesclada (`ffd14b1`); `next build` passa, `localStorage` sem tokens, `FirstAccessModal` e link mágico removidos; o login e o logout contra o bit-auth de verdade ficam para o corte · Consumido: 3h

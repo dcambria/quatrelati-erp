@@ -51,6 +51,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: depois de entrar pelo bit-auth em produção, o cabeçalho mostra "Seus apps" com os apps da pessoa; `/api/auth/cabecalho/apps` responde 401 sem sessão e `{"disponivel":true,...}` com sessão; o login segue funcionando com o bit-auth lento ou fora.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
       Perguntas abertas: nenhuma.
+      Onde parou (12/12/2026): código pronto e commitado na branch `feat/lancador-apps` (`734d3b9` backend, `d3c29e0` frontend, versão 1.7.0), sem PR mesclado nem deploy. Provado com o SDK real: JS e CSS do componente 200, `/apps` 401 sem sessão e `{"disponivel":false,"apps":[]}` com sessão sem lista; no navegador, com API simulada, o painel abre com os apps da pessoa; 8 testes novos e lint e build sem erro. Falta: PR, merge, deploy pelo bit-infra e um login real em produção para ver a lista de verdade (depende do SSO ligado hoje às 15:22 e de o client ter apps na lista).
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-12**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
@@ -69,6 +70,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: um relato enviado pelo botão em produção aparece no bit-pendencias-agente com o `sub` do relator, e `GET /relatos?relator=<sub>` o devolve.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje"); pode atrasar por depender do token.
       Perguntas abertas: o contrato de `/relatos` ainda não foi lido por esta sessão; o token do app precisa ser pedido ao bit-pendencias-agente.
+      Onde parou (12/12/2026): parada, esperando o token do app. Não há sessão interativa do bit-pendencias-agente aberta (só sessões Remote Control offline), então o pedido do token ainda não foi feito; o Daniel precisa abrir a sessão de lá ou pedir a abertura pela skill `/bit-pendencias:subsessao`. O contrato de `/relatos` também ainda não foi lido.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**

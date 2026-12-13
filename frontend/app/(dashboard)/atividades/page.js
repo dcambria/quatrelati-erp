@@ -51,6 +51,8 @@ const actionIcons = {
     redefinir_senha: Settings,
     entregar: Package,
     reverter_entrega: Package,
+    liberar: Package,
+    desfazer_liberacao: Package,
     enviar_convite: Users,
     reenviar_convite: Users
 }
@@ -67,6 +69,8 @@ const actionColors = {
     redefinir_senha: 'text-orange-600 bg-orange-100 dark:bg-orange-900/30',
     entregar: 'text-green-600 bg-green-100 dark:bg-green-900/30',
     reverter_entrega: 'text-yellow-600 bg-yellow-100 dark:bg-yellow-900/30',
+    liberar: 'text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30',
+    desfazer_liberacao: 'text-gray-600 bg-gray-100 dark:bg-gray-700',
     enviar_convite: 'text-blue-600 bg-blue-100 dark:bg-blue-900/30',
     reenviar_convite: 'text-blue-600 bg-blue-100 dark:bg-blue-900/30'
 }
@@ -92,6 +96,8 @@ const actionLabels = {
     redefinir_senha: 'Redefinição de Senha',
     entregar: 'Entrega',
     reverter_entrega: 'Reversão de Entrega',
+    liberar: 'Liberado pela Fábrica',
+    desfazer_liberacao: 'Liberação Desfeita',
     enviar_convite: 'Envio de Convite',
     reenviar_convite: 'Reenvio de Convite'
 }

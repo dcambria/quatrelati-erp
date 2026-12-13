@@ -5,7 +5,7 @@ Sistema completo de gestao de pedidos mensais para o Laticinio Quatrelati, empre
 ## Producao
 
 **URL:** https://erp.laticinioquatrelati.com.br
-**Versao:** 1.7.0 (lancador "Seus apps" no cabecalho, pelo SDK do bit-auth)
+**Versao:** 1.8.0 (pedido liberado pela fabrica e lista de pedidos no padrao da planilha)
 
 ## Stack Tecnologica
 

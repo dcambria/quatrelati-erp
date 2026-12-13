@@ -1,5 +1,8 @@
 // =====================================================
 // Componente de Tabela de Pedidos
+// v2.1.0 - Marcação "liberado pela fábrica": colunas Entrega (LIBERADO centralizado,
+// vencida em vermelho, a vencer em âmbar), Liberar e Entregue, linha entregue em
+// ouro e cartão compacto no celular
 // v2.0.0 - Migrada para o DataTable único (cabeçalho, ordenação,
 // seleção, CSV e cartões no celular saem do componente base)
 // =====================================================
@@ -11,7 +14,6 @@ import {
   Check,
   Edit2,
   Trash2,
-  Undo2,
   FileText,
   Package,
   Ban,
@@ -21,13 +23,14 @@ import {
 import DataTable, { StatusBadge } from '../../../components/ui/DataTable';
 import Gravatar from '../../../components/ui/Gravatar';
 import IconeProduto from './IconeProduto';
-import { formatCurrency, formatNumber, formatDate, isAtrasado } from '../utils';
+import { formatCurrency, formatNumber, formatDate, isAtrasado, estadoEntrega, filtrarPedidos, chaveEntrega } from '../utils';
 
 // Status do pedido: rótulo e tom do selo
 function statusDoPedido(pedido, isOrcamento) {
   if (pedido.cancelado === true) return { rotulo: 'Cancelado', tom: 'neutral', ordem: 3 };
   if (isOrcamento) return { rotulo: 'Orçamento', tom: 'purple', ordem: 4 };
   if (pedido.entregue) return { rotulo: 'Entregue', tom: 'success', ordem: 2 };
+  if (pedido.liberado_em) return { rotulo: 'Liberado', tom: 'success', ordem: 0 };
   if (isAtrasado(pedido)) return { rotulo: 'Atrasado', tom: 'danger', ordem: 0 };
   return { rotulo: 'Pendente', tom: 'warning', ordem: 1 };
 }
@@ -43,6 +46,8 @@ export default function TabelaPedidos({
   busca,
   loading = false,
   canEdit,
+  canLiberar = false,
+  filtroRapido = 'todos',
   isSuperAdmin = false,
   isOrcamento = false,
   isCancelados = false,
@@ -54,23 +59,15 @@ export default function TabelaPedidos({
   onConverterOrcamento,
   onMarcarEntregue,
   onReverterEntrega,
+  onLiberar,
+  onDesfazerLiberacao,
   onBaixarPDF,
 }) {
   const aba = isCancelados ? 'cancelados' : isOrcamento ? 'orcamentos' : 'pedidos';
   const textos = TEXTO_POR_ABA[aba];
 
   // Filtra pela busca (a ordenação é do DataTable)
-  const pedidosFiltrados = pedidos.filter((pedido) => {
-    if (!busca || !busca.trim()) return true;
-    const termo = busca.toLowerCase();
-    return (
-      pedido.numero_pedido?.toLowerCase().includes(termo) ||
-      pedido.cliente_nome?.toLowerCase().includes(termo) ||
-      pedido.produto_nome?.toLowerCase().includes(termo) ||
-      pedido.vendedor_nome?.toLowerCase().includes(termo) ||
-      pedido.nf?.toLowerCase().includes(termo)
-    );
-  });
+  const pedidosFiltrados = filtrarPedidos(pedidos, busca, filtroRapido);
 
   const numero = (v) => parseFloat(v) || 0;
   const data = (v) => (v ? new Date(v) : new Date(0));
@@ -104,11 +101,6 @@ export default function TabelaPedidos({
             <ActionButton icon={FileText} tooltip="Baixar PDF" color="purple" onClick={() => onBaixarPDF(pedido)} />
             {canEdit && (
               <>
-                {!pedido.entregue ? (
-                  <ActionButton icon={Check} tooltip="Marcar entregue" color="green" onClick={() => onMarcarEntregue(pedido)} />
-                ) : (
-                  <ActionButton icon={Undo2} tooltip="Reverter pendente" color="amber" onClick={() => onReverterEntrega(pedido)} />
-                )}
                 <ActionButton icon={Edit2} tooltip="Editar" color="blue" onClick={() => onEdit(pedido)} />
                 {onCancelar && <ActionButton icon={Ban} tooltip="Cancelar pedido" color="amber" onClick={() => onCancelar(pedido)} />}
                 {isSuperAdmin && onDelete && (
@@ -121,6 +113,9 @@ export default function TabelaPedidos({
       </div>
     );
   };
+
+  // Aba de pedidos: entrega, liberação e entregue. Orçamentos e cancelados seguem com o status.
+  const fluxo = !isOrcamento && !isCancelados;
 
   const colunas = [
     {
@@ -148,6 +143,7 @@ export default function TabelaPedidos({
     {
       key: 'data_pedido',
       label: 'Data',
+      ...(fluxo ? { className: 'hidden 2xl:table-cell', headerClassName: 'hidden 2xl:table-cell' } : {}),
       sortable: true,
       sortValue: (p) => data(p.data_pedido),
       exportValue: (p) => formatDate(p.data_pedido),
@@ -184,6 +180,7 @@ export default function TabelaPedidos({
     {
       key: 'nf',
       label: 'N.F.',
+      exportOnly: fluxo,
       render: (p) => <span className="text-gray-500 dark:text-gray-400">{p.nf || '-'}</span>,
     },
     {
@@ -197,7 +194,8 @@ export default function TabelaPedidos({
     },
     {
       key: 'quantidade_caixas',
-      label: 'Cx',
+      label: 'Caixas',
+      ...(fluxo ? { className: 'hidden 2xl:table-cell', headerClassName: 'hidden 2xl:table-cell' } : {}),
       numeric: true,
       sortable: true,
       sortValue: (p) => numero(p.quantidade_caixas),
@@ -207,6 +205,7 @@ export default function TabelaPedidos({
     {
       key: 'preco_unitario',
       label: 'R$ Unit. Méd.',
+      exportOnly: fluxo,
       numeric: true,
       sortable: true,
       sortValue: (p) => numero(p.preco_unitario),
@@ -222,27 +221,70 @@ export default function TabelaPedidos({
       exportValue: (p) => numero(p.total).toFixed(2),
       render: (p) => <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(p.total)}</span>,
     },
-    {
-      key: 'data_entrega',
-      label: 'Entrega',
-      align: 'center',
-      sortable: true,
-      sortValue: (p) => data(p.data_entrega),
-      exportValue: (p) => formatDate(p.data_entrega),
-      render: (p) => <span className="text-gray-500 dark:text-gray-400">{formatDate(p.data_entrega)}</span>,
-    },
-    {
-      key: 'entregue',
-      label: 'Status',
-      align: 'center',
-      sortable: true,
-      sortValue: (p) => statusDoPedido(p, isOrcamento).ordem,
-      exportValue: (p) => statusDoPedido(p, isOrcamento).rotulo,
-      render: (p) => {
-        const st = statusDoPedido(p, isOrcamento);
-        return <StatusBadge tone={st.tom}>{st.rotulo}</StatusBadge>;
-      },
-    },
+    ...(fluxo
+      ? [
+          {
+            key: 'data_entrega',
+            label: 'Entrega',
+            align: 'center',
+            sortable: true,
+            sortValue: (p) => ordemEntrega(p),
+            exportValue: (p) => (p.liberado_em && !p.entregue ? `LIBERADO (previsto ${formatDate(p.data_entrega)})` : formatDate(p.data_entrega)),
+            render: (p) => <CelulaEntrega pedido={p} />,
+          },
+          {
+            key: 'liberado_em',
+            label: 'Liberar',
+            align: 'center',
+            interactive: true,
+            sortable: true,
+            sortValue: (p) => (p.entregue ? 2 : p.liberado_em ? 0 : 1),
+            exportValue: (p) => (p.liberado_em ? formatDate(p.liberado_em) : ''),
+            render: (p) => (
+              <BotaoLiberar pedido={p} permitido={canLiberar} onLiberar={onLiberar} onDesfazer={onDesfazerLiberacao} />
+            ),
+          },
+          {
+            key: 'entregue',
+            label: 'Entregue',
+            align: 'center',
+            interactive: true,
+            sortable: true,
+            sortValue: (p) => (p.entregue ? 1 : 0),
+            exportValue: (p) => (p.entregue ? 'Sim' : 'Não'),
+            render: (p) => (
+              <QuadroEntregue
+                pedido={p}
+                permitido={canEdit}
+                onMarcar={onMarcarEntregue}
+                onReverter={onReverterEntrega}
+              />
+            ),
+          },
+        ]
+      : [
+          {
+            key: 'data_entrega',
+            label: 'Entrega',
+            align: 'center',
+            sortable: true,
+            sortValue: (p) => data(p.data_entrega),
+            exportValue: (p) => formatDate(p.data_entrega),
+            render: (p) => <span className="text-gray-500 dark:text-gray-400">{formatDate(p.data_entrega)}</span>,
+          },
+          {
+            key: 'entregue',
+            label: 'Status',
+            align: 'center',
+            sortable: true,
+            sortValue: (p) => statusDoPedido(p, isOrcamento).ordem,
+            exportValue: (p) => statusDoPedido(p, isOrcamento).rotulo,
+            render: (p) => {
+              const st = statusDoPedido(p, isOrcamento);
+              return <StatusBadge tone={st.tom}>{st.rotulo}</StatusBadge>;
+            },
+          },
+        ]),
     {
       key: 'acoes',
       label: 'Ações',
@@ -261,7 +303,19 @@ export default function TabelaPedidos({
       rows={pedidosFiltrados}
       rowKey={(p) => p.id}
       loading={loading}
-      initialSort={{ key: 'numero_pedido', direction: 'asc' }}
+      initialSort={fluxo ? { key: 'data_entrega', direction: 'asc' } : { key: 'numero_pedido', direction: 'asc' }}
+      rowClassName={fluxo ? classeDaLinha : undefined}
+      renderCard={fluxo ? (p) => (
+        <CartaoPedido
+          pedido={p}
+          canEdit={canEdit}
+          canLiberar={canLiberar}
+          onLiberar={onLiberar}
+          onDesfazerLiberacao={onDesfazerLiberacao}
+          onMarcarEntregue={onMarcarEntregue}
+          onReverterEntrega={onReverterEntrega}
+        />
+      ) : undefined}
       selectable
       onRowClick={onView}
       noun={{ singular: textos.singular, plural: textos.plural }}
@@ -321,6 +375,109 @@ export default function TabelaPedidos({
       </div>
       )}
     />
+  );
+}
+
+// Ordem da coluna Entrega (liberados primeiro, entregues no fim)
+const ordemEntrega = chaveEntrega;
+
+// Fundo da linha: entregue em ouro com barra à esquerda; as demais, listras azul-gelo
+function classeDaLinha(p, indice) {
+  if (p.cancelado === true) return '';
+  if (p.entregue) {
+    return 'bg-quatrelati-gold-100/80 dark:bg-quatrelati-gold-900/30 border-l-4 border-l-quatrelati-gold-500';
+  }
+  return indice % 2 === 1 ? 'bg-quatrelati-blue-50/70 dark:bg-gray-800/40' : '';
+}
+
+// Coluna Entrega: LIBERADO em selo verde centralizado; vencida em vermelho; a vencer em âmbar
+function CelulaEntrega({ pedido }) {
+  const estado = estadoEntrega(pedido);
+  const texto = formatDate(pedido.data_entrega);
+  if (estado === 'liberado') {
+    return (
+      <span title={pedido.data_entrega ? `Entrega combinada: ${texto}` : undefined}>
+        <StatusBadge tone="success">LIBERADO</StatusBadge>
+      </span>
+    );
+  }
+  if (estado === 'atrasado') return <StatusBadge tone="danger">{texto}</StatusBadge>;
+  if (estado === 'logo') return <StatusBadge tone="warning">{texto}</StatusBadge>;
+  return (
+    <span className={estado === 'entregue' ? 'text-gray-400 dark:text-gray-500' : 'text-gray-600 dark:text-gray-300'}>
+      {texto}
+    </span>
+  );
+}
+
+// Botão Liberar / Desfazer: só admin e vendedor; o visualizador vê o botão apagado
+function BotaoLiberar({ pedido, permitido, onLiberar, onDesfazer }) {
+  if (pedido.entregue) return <span className="text-gray-300 dark:text-gray-600">—</span>;
+  const liberado = !!pedido.liberado_em;
+  return (
+    <button
+      type="button"
+      disabled={!permitido}
+      title={permitido ? undefined : 'Sem permissão para marcar'}
+      aria-label={liberado ? `Desfazer liberação do pedido ${pedido.numero_pedido}` : `Marcar pedido ${pedido.numero_pedido} como liberado pela fábrica`}
+      onClick={() => (liberado ? onDesfazer(pedido) : onLiberar(pedido))}
+      className={`px-2.5 py-0.5 rounded-md border text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+        liberado
+          ? 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+          : 'border-green-600 text-green-700 dark:border-green-500 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20'
+      }`}
+    >
+      {liberado ? 'Desfazer' : 'Liberar'}
+    </button>
+  );
+}
+
+// Quadrinho de entregue: marca (entregar) ou desmarca (reverter, com confirmação na página)
+function QuadroEntregue({ pedido, permitido, onMarcar, onReverter }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={!!pedido.entregue}
+      aria-label={`Pedido ${pedido.numero_pedido} entregue`}
+      disabled={!permitido}
+      title={permitido ? (pedido.entregue ? 'Reverter para pendente' : 'Marcar como entregue') : 'Sem permissão para marcar'}
+      onClick={() => (pedido.entregue ? onReverter(pedido) : onMarcar(pedido))}
+      className={`inline-flex items-center justify-center w-6 h-6 rounded border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+        pedido.entregue
+          ? 'bg-red-600 border-red-600 text-white'
+          : 'bg-white dark:bg-gray-900 border-gray-400 dark:border-gray-500 hover:border-quatrelati-gold-500'
+      }`}
+    >
+      {pedido.entregue && <Check className="w-4 h-4" strokeWidth={3} />}
+    </button>
+  );
+}
+
+// Cartão compacto do celular (abaixo de 768 px)
+function CartaoPedido({ pedido, canEdit, canLiberar, onLiberar, onDesfazerLiberacao, onMarcarEntregue, onReverterEntrega }) {
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <span className="font-semibold text-gray-900 dark:text-white truncate">{pedido.cliente_nome}</span>
+        <span className="font-mono text-gray-500 dark:text-gray-400 flex-shrink-0">#{pedido.numero_pedido}</span>
+      </div>
+      <div className="flex items-center justify-between mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <span className="truncate">{pedido.vendedor_nome || '-'}</span>
+        <span>{formatDate(pedido.data_pedido)}</span>
+      </div>
+      <div className="flex items-center justify-between mt-1 text-sm">
+        <span className="text-gray-500 dark:text-gray-400 tabular-nums">{formatNumber(pedido.peso_kg)} kg</span>
+        <span className="font-semibold text-gray-900 dark:text-white tabular-nums">{formatCurrency(pedido.total)}</span>
+      </div>
+      <div className="flex items-center justify-between mt-3" onClick={(e) => e.stopPropagation()}>
+        <CelulaEntrega pedido={pedido} />
+        <div className="flex items-center gap-3">
+          <BotaoLiberar pedido={pedido} permitido={canLiberar} onLiberar={onLiberar} onDesfazer={onDesfazerLiberacao} />
+          <QuadroEntregue pedido={pedido} permitido={canEdit} onMarcar={onMarcarEntregue} onReverter={onReverterEntrega} />
+        </div>
+      </div>
+    </div>
   );
 }
 

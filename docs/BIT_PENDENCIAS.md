@@ -38,6 +38,46 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [/] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
+      Pedido do Daniel em 12/12/2026. A fábrica costuma atrasar a produção, e os vendedores precisam
+      acompanhar quando ela de fato liberou o pedido para entrega. Hoje isso é anotado à mão na planilha,
+      escrevendo LIBERADO no lugar da data. No ERP vira campo próprio: a data de entrega combinada
+      continua guardada, e a lista e a folha mostram LIBERADO centralizado enquanto o pedido estiver
+      liberado e não entregue. Admin e vendedor marcam e desmarcam; visualizador só vê.
+      Em uma frase: o vendedor marca no ERP que a fábrica liberou o pedido, sem perder a data de entrega combinada.
+      Decisão pedida: Só executar; as escolhas (data preservada, quem marca) já foram feitas.
+      Se nada for feito: a liberação segue só na planilha de papel e os vendedores não enxergam no sistema quando a fábrica liberou.
+      O que muda: coluna `liberado_em` em `pedidos` (migração 011), rota de marcar e desmarcar com registro no log de atividades, botão e selo na tela de Pedidos; pedidos existentes ficam como não liberados.
+      Feito quando: admin e vendedor marcam e desmarcam um pedido pendente, o visualizador recebe 403, cada marcação aparece no log com quem e quando, o selo LIBERADO aparece centralizado na lista, e há teste automatizado das rotas; `npm run lint` e `npm run build` passam.
+      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
+      Perguntas abertas: nenhuma.
+      Onde parou (13/12/2026): código pronto e commitado na branch `feat/pedido-liberado`, sem PR nem deploy. Provado: 13 testes novos das rotas `liberar` e `desfazer-liberacao` (permissões, 401, 403 do visualizador, 404, 409, 400, entrega) mais 1 dos totais, e os 55 de pedidos e activityLog que já existiam seguem passando; 8 cenários novos de Playwright com API simulada. Falta: PR, merge, rodar a migração `011` em produção (pelo bit-infra, com dump antes) e o Daniel conferir marcando um pedido de verdade. Versão 1.8.0.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
+      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
+      **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhhm5y>
+- [/] **10 · Lista e impressão de pedidos no padrão da planilha, estilo "zebra suave"**
+      Pedido do Daniel em 12/12/2026: quem opera o sistema é o pai dele, com pouca familiaridade com
+      computador, e a folha impressa tem de seguir a planilha de papel "Vendas e Entregas". Playground
+      aprovado: `docs/playground-impressao-pedidos.html`, estilo "zebra suave" (A4 paisagem, Calibri, faixa
+      azul-marinho com título em Cambria, quadro de totais com A entregar, Entregue e Total geral, quadro
+      "Próximas entregas", linha amarela para entregue com barra âmbar, atrasadas em vermelho, LIBERADO em
+      verde e centralizado, cabeçalho repetido, rodapé com "Folha n de N"). A lista da tela de Pedidos
+      fica parecida com essa folha. Depende do campo "liberado" da pendência 9.
+      Em uma frase: a lista de Pedidos e o botão Imprimir passam a produzir a folha da planilha, com LIBERADO, totais e entregas atrasadas à vista.
+      Decisão pedida: Só executar; o visual já foi escolhido no playground.
+      Se nada for feito: a impressão segue fora do padrão que o operador conhece e sem destaque de atraso ou liberação.
+      O que muda: `frontend/app/(dashboard)/pedidos/` (lista e impressão); dados e API de listagem intactos, fora o campo da pendência 9; versão MINOR nova nos três arquivos.
+      Feito quando: o botão Imprimir gera A4 paisagem com a mesma quebra de folha da pré-visualização, conferida por captura em claro e escuro e por PDF gerado; a lista da tela mostra a mesma ordem, cores e LIBERADO; `npm run lint` e `npm run build` passam.
+      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
+      Perguntas abertas: nenhuma. Decisão do Daniel em 12/12/2026: os dados da planilha não são migrados, o sistema começa do zero; o playground usa dados de exemplo só para o visual.
+      Onde parou (13/12/2026): lista da tela e impressão A4 paisagem (botão Imprimir, estilo "zebra suave") prontas e commitadas na branch `feat/pedido-liberado`, sem PR nem deploy. Provado: lint e build sem erro; 21 cenários de Playwright com API simulada; PDF gerado em modo de impressão com 50 pedidos saiu A4 paisagem em 3 folhas, com cabeçalho repetido, "Folha n de 3", LIBERADO em verde, atrasadas em vermelho e entregue em ouro. Não conferido: papel de verdade nem Safari e Firefox (o "Folha n de N" usa margem de página do Chrome). Falta: PR, merge, deploy e o Daniel imprimir uma folha.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12 · Depende de: 17tr6jhhm5y**
+      **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**
+      **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhhm5z>
 - [-] **8 · Botão "Relatar problema" no ERP (contrato /relatos do bit-pendencias-agente)**
       Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026: botão como o do servertools. Contrato em
       `/Users/dcambria/bit-apps/bit-servertools/docs/superpowers/specs/2026-10-07-relatos-painel-design.md` (seção
@@ -57,43 +97,6 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhktn>
-- [/] **5 · DataTable único para as quatro tabelas do ERP**
-      Pedido do Daniel em 12/12/2026 depois de revisar a UX/UI das tabelas no playground
-      `docs/playground-tabelas.html`. Hoje há três estilos de cabeçalho e três paddings; Pedidos usa uma
-      `<tr>` vazia como espaçador; Clientes divide cabeçalho e corpo em duas `<table>`; a ordenação não
-      funciona por teclado. Escolhas aprovadas: zebra com divisória fina, padding confortável, status em
-      selo, números tabulares à direita, barra com contagem e exportar CSV, seleção em lote com barra
-      "N selecionados" (ações em lote só no Clientes), cartões abaixo de 768 px, cabeçalho azul atual.
-      Em uma frase: as quatro tabelas passam a sair de um só componente, com o mesmo cabeçalho, ordenação por teclado, estados de carregando e vazio e cartões no celular.
-      Decisão pedida: Só executar; o visual já foi aprovado no playground.
-      Se nada for feito: as tabelas seguem com três estilos e a Clientes continua desalinhando com barra de rolagem.
-      O que muda: `frontend/app/components/ui/DataTable.js` (novo), `TabelaPedidos.js`, `pedidos/page.js`, `clientes/page.js`, `atividades/page.js`, `Loading.js` (sai `TableSkeleton`), versão 1.6.0; dados e API intactos.
-      Feito quando: as quatro telas usam o `DataTable`; `npm run lint` e `npm run build` passam; o spec de Playwright novo passa; conferidas em claro, escuro e abaixo de 768 px.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
-      Perguntas abertas: nenhuma.
-      Onde parou (12/12/2026): código pronto e commitado na branch `feat/datatable-tabelas` (`2900b6d`), sem PR nem deploy. Provado: `npm run lint` e `npm run build` sem erro; Playwright com API simulada, 10 cenários passando (ordenação por teclado com `aria-sort`, seleção, expansão, CSV, cartões em 767 px, skeleton, vazio, Clientes numa só `<table>`, log e erros); conferido por captura em claro, escuro e celular. Falta: PR, merge, deploy pelo bit-infra e o Daniel olhar as telas em produção. Versão 1.6.0 já nos três arquivos.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12**
-      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 3 · Confiança: baixa**
-      **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhhkny>
-- [/] **6 · Endpoint de exportação CSV completa do log de atividades**
-      Decisão do Daniel em 12/12/2026: o botão "Exportar CSV" da tabela de Atividades deve levar o log
-      inteiro e não só a página carregada (a paginação é no servidor). Novo endpoint no backend, com os
-      mesmos filtros da listagem, restrito ao nível que hoje vê as atividades.
-      Em uma frase: quem vê o log de atividades baixa o log filtrado inteiro em CSV, não só a página aberta.
-      Decisão pedida: Só executar.
-      Se nada for feito: o botão do log exporta apenas a página visível, e o CSV completo segue impossível.
-      O que muda: uma rota nova de leitura no backend de atividades e o botão do log; listagem e dados intactos.
-      Feito quando: o endpoint responde CSV com todas as linhas do filtro, só para quem já acessa o log, com teste automatizado; o botão do log o usa.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje"), mesmo prazo do card 5.
-      Perguntas abertas: nenhuma.
-      Onde parou (12/12/2026): código pronto e commitado na branch `feat/datatable-tabelas` (`7b700a9`), sem PR nem deploy. Provado: 49 testes de logs e csv passando (10 novos: filtro por parâmetro, 403 para admin, 401 sem login, cabeçalho de download); a suíte completa tem as mesmas 19 falhas de `bitAuth` e `pdf-queries` que a `main` já tinha. Também cobre `/api/logs/errors/export`. Falta: PR, merge, deploy e conferir o CSV real em produção.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-12**
-      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhhknz>
 - [/] **4 · Login pelo bit-auth, onda D: corte em produção (lado do ERP)**
       Ajustar os usuários locais: Wilson `nivel = 'admin'` e `is_vendedor = true`; Fabricio novo
       (`fabricio@bureau-it.com`, `admin`, `is_vendedor = false`); Camille e Customer Care BIT BPO inativos,
@@ -120,6 +123,10 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Resolvidas
 
+- [x] **5 · DataTable único para as quatro tabelas do ERP** · PR #10 mesclada (`9cc8ae7`); em produção, 1.6.0: lint e build sem erro, 10 cenários de Playwright passando, e o Daniel conferiu as telas Pedidos, Clientes e Atividades em produção em 12/12/2026 · Consumido: 6h
+      ClickUp: <https://app.clickup.com/t/17tr6jhhkny>
+- [x] **6 · Endpoint de exportação CSV completa do log de atividades** · PR #10 mesclada (`9cc8ae7`); 49 testes de logs e csv passando (403 para admin, 401 sem login, cabeçalho de download), e o Daniel conferiu o CSV do log em produção em 12/12/2026 · Consumido: 2h
+      ClickUp: <https://app.clickup.com/t/17tr6jhhknz>
 - [x] **7 · Lançador "Seus apps" no cabeçalho do ERP (SDK do bit-auth)** · PR #12 mesclada (`70954d4`); em produção desde 12/12/2026 ~18:15 (GMT-3), 1.7.0: `/api/health` com `versao` 1.7.0, JS e CSS do componente 200, `/api/auth/cabecalho/apps` 401 sem sessão, e o Daniel confirmou o lançador funcionando com login real · Consumido: 3h
       ClickUp: <https://app.clickup.com/t/17tr6jhhktk>
 - [x] **0 · `trust proxy` do backend em 1 salto** · PR #1 mesclada (`a541591`); em produção em 10/12/2026, com 32 logins forjados dando 30×401 e depois 429 · Consumido: 1h30

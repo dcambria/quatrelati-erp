@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Playground · Lista de pedidos do ERP (com "liberado pela fábrica")</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2e333c; --txt:#e6e8ec; --mut:#9aa1ad; --acc:#D4A017; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif; }
+  .app { display:grid; grid-template-columns:310px 1fr; min-height:100vh; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:16px; overflow:auto; max-height:100vh; position:sticky; top:0; }
+  aside h1 { font-size:15px; margin:0 0 2px; } aside .sub { color:var(--mut); font-size:12px; margin-bottom:12px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 12px; padding:8px 12px; }
+  legend { color:var(--acc); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:0 6px; }
+  label { display:flex; align-items:flex-start; gap:8px; margin:7px 0; font-size:13px; }
+  label small { display:block; color:var(--mut); font-size:11.5px; line-height:1.3; }
+  label.col { flex-direction:column; align-items:stretch; gap:3px; }
+  .v { color:var(--mut); font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  select, button, input[type=text] { background:#262a32; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:13px; width:100%; }
+  button { cursor:pointer; text-align:left; } button:hover { border-color:var(--acc); }
+  .presets { display:flex; flex-direction:column; gap:6px; }
+  main { padding:18px; overflow:auto; }
+  .nota { color:var(--mut); font-size:12px; margin:0 0 10px; }
+  .nota b { color:var(--txt); }
+
+  /* ---------- a tela do ERP (reprodução) ---------- */
+  .tela { --pg:#f6f4ec; --card:#fff; --tx:#1f2937; --mu:#6b7280; --ln:#e5e7eb; --hd:#2563eb; --hdt:#fff; --zb:#f3f7fd; --ok:#fdf3c7; --okb:#D4A017;
+          --atr:#fee2e2; --atrt:#b91c1c; --logo:#fef3c7; --logot:#92400e; --lib:#15803d; --libbg:#dcfce7; --acc:#D4A017;
+          background:var(--pg); color:var(--tx); border-radius:12px; padding:18px; margin:0 auto; width:100%; max-width:1180px;
+          font-family:Calibri,Carlito,-apple-system,"Segoe UI",Arial,sans-serif; font-size:var(--fs); }
+  .tela.escuro { --pg:#0f172a; --card:#1e293b; --tx:#e5e7eb; --mu:#94a3b8; --ln:#334155; --hd:#1d4ed8; --zb:#243247; --ok:#4a3b0a; --atr:#4c1d1d; --atrt:#fca5a5;
+                 --logo:#4a3b0a; --logot:#fcd34d; --lib:#86efac; --libbg:#14532d; }
+  .tela.cel { max-width:390px; padding:12px; }
+  .topo { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .topo h2 { margin:0; font-size:calc(var(--fs) * 1.5); } .topo .mes { color:var(--mu); font-size:calc(var(--fs) * .9); }
+  .btn { display:inline-flex; align-items:center; gap:6px; border-radius:8px; border:1px solid var(--ln); background:var(--card); color:var(--tx); padding:6px 12px; font-size:calc(var(--fs) * .92); font-weight:600; cursor:pointer; width:auto; }
+  .btn.pri { background:var(--acc); border-color:var(--acc); color:#241a00; } .btn svg { width:16px; height:16px; }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px; }
+  .tela.cel .cards { grid-template-columns:1fr 1fr; }
+  .kpi { background:var(--card); border:1px solid var(--ln); border-radius:10px; padding:8px 12px; }
+  .kpi .k { font-size:calc(var(--fs) * .72); letter-spacing:.07em; font-weight:700; color:var(--mu); }
+  .kpi .big { font-size:calc(var(--fs) * 1.45); font-weight:700; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .kpi .s { font-size:calc(var(--fs) * .8); color:var(--mu); } .kpi.y { background:var(--ok); border-color:var(--okb); } .kpi.g { background:var(--hd); border-color:var(--hd); }
+  .kpi.g .k,.kpi.g .big,.kpi.g .s { color:#fff; }
+  .kpi.simples .big { font-size:calc(var(--fs) * 1.2); }
+  .filtros { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .chip { border:1px solid var(--ln); background:var(--card); color:var(--tx); border-radius:20px; padding:4px 12px; font-size:calc(var(--fs) * .88); cursor:pointer; width:auto; font-weight:600; }
+  .chip.on { background:var(--hd); border-color:var(--hd); color:#fff; } .chip .n { opacity:.75; font-weight:400; margin-left:4px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .tela .busca { margin-left:auto; max-width:240px; background:var(--card); color:var(--tx); border:1px solid var(--ln); border-radius:8px; padding:7px 10px; }
+  .tela .busca::placeholder { color:var(--mu); }
+  .sh { display:none; }
+  /* ---- celular: topo compacto ---- */
+  .tela.cel .topo { margin-bottom:8px; flex-wrap:nowrap; } .tela.cel .topo h2 { font-size:calc(var(--fs) * 1.3); }
+  .tela.cel .btn { padding:6px 10px; } .tela.cel .btn .tx { display:none; } .tela.cel .btn.pri .tx { display:inline; }
+  .tela.cel .cards { gap:6px; margin-bottom:8px; }
+  .tela.cel .kpi { padding:6px 10px; border-radius:8px; }
+  .tela.cel .kpi .big { font-size:calc(var(--fs) * 1.1); } .tela.cel .kpi .k { font-size:calc(var(--fs) * .66); }
+  .tela.cel .kpi .s { font-size:calc(var(--fs) * .72); }
+  .tela.cel .kpi .lg { display:none; } .tela.cel .kpi .sh { display:inline; }
+  .tela.cel .ajuda { display:none; }
+  .tela.cel .filtros { flex-direction:column; align-items:stretch; gap:8px; }
+  .tela.cel .busca { order:-1; max-width:none; width:100%; margin:0; }
+  .tela.cel .chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+  .tela.cel .chip { white-space:nowrap; flex:none; }
+  .tela.cel .leg { flex-direction:column; align-items:flex-start; gap:6px; }
+  .tw { background:var(--card); border:1px solid var(--ln); border-radius:10px; overflow:hidden; }
+  table { border-collapse:collapse; width:100%; table-layout:fixed; }
+  th { background:var(--hd); color:var(--hdt); font-size:calc(var(--fs) * .74); letter-spacing:.05em; text-transform:uppercase; padding:9px 8px; text-align:center; white-space:nowrap; }
+  th.l { text-align:left; } th.r { text-align:right; }
+  td { padding:var(--pd) 8px; border-bottom:1px solid var(--ln); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+  tr:last-child td { border-bottom:0; }
+  td.c { text-align:center; } td.r { text-align:right; } td.m { color:var(--mu); }
+  .zeb tbody tr:nth-child(even) td { background:var(--zb); }
+  tr.ent td { background:var(--ok) !important; } tr.ent td:first-child { box-shadow:inset 5px 0 0 var(--okb); }
+  tr.ent td.cli { opacity:1; } tr.ent .dim { color:var(--mu); }
+  .cli b { display:block; overflow:hidden; text-overflow:ellipsis; } .cli small { display:block; color:var(--mu); font-size:calc(var(--fs) * .8); }
+  .prod { color:var(--mu); }
+  .selo { display:inline-block; padding:1px 10px; border-radius:20px; font-weight:700; font-size:calc(var(--fs) * .85); letter-spacing:.03em; }
+  .selo.lib { background:var(--libbg); color:var(--lib); } .selo.atr { background:var(--atr); color:var(--atrt); } .selo.logo { background:var(--logo); color:var(--logot); }
+  .selo.ent { background:var(--okb); color:#241a00; } .selo.plano { background:none; font-weight:400; color:var(--tx); padding:0; }
+  .lib-txt { color:var(--lib); font-weight:700; letter-spacing:.04em; }
+  .acao { width:auto; padding:2px 10px; font-size:calc(var(--fs) * .82); border-radius:6px; border:1px solid var(--ln); background:var(--card); color:var(--tx); font-weight:600; }
+  .acao.lib { border-color:var(--lib); color:var(--lib); } .acao.des { color:var(--mu); } .acao[disabled] { opacity:.4; cursor:not-allowed; }
+  .chk { width:calc(var(--fs) * 1.35); height:calc(var(--fs) * 1.35); border:2px solid var(--mu); border-radius:4px; background:var(--card); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .chk.on { background:#dc2626; border-color:#dc2626; } .chk svg { width:80%; height:80%; stroke:#fff; fill:none; stroke-width:3; }
+  .chk[disabled] { cursor:not-allowed; opacity:.5; }
+  .rodape-t { display:flex; justify-content:space-between; padding:8px 12px; font-size:calc(var(--fs) * .85); color:var(--mu); border-top:1px solid var(--ln); }
+  .leg { display:flex; gap:14px; flex-wrap:wrap; padding:8px 4px 0; font-size:calc(var(--fs) * .8); color:var(--mu); align-items:center; }
+  .cartoes { display:flex; flex-direction:column; gap:8px; }
+  .cartao { background:var(--card); border:1px solid var(--ln); border-radius:10px; padding:10px 12px; }
+  .cartao.ent { background:var(--ok); border-color:var(--okb); }
+  .cartao .l1 { display:flex; justify-content:space-between; gap:8px; } .cartao .l2 { display:flex; justify-content:space-between; margin-top:4px; color:var(--mu); font-size:calc(var(--fs) * .88); }
+  .cartao .l3 { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  .ajuda { margin-top:10px; background:var(--card); border:1px dashed var(--ln); border-radius:10px; padding:8px 12px; font-size:calc(var(--fs) * .85); color:var(--mu); }
+  .out { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .out h2 { margin:0 0 6px; font-size:13px; color:var(--acc); }
+  .out pre { white-space:pre-wrap; margin:0 0 8px; font:12.5px/1.5 ui-monospace,Menlo,monospace; color:#cfd3da; }
+  .out button { width:auto; }
+  .origem { margin-top:14px; color:var(--mut); font-size:11.5px; }
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Lista de pedidos do ERP</h1>
+  <div class="sub">Tela de Pedidos com o campo "liberado pela fábrica" · dados de exemplo · só visual, nada foi desenvolvido</div>
+
+  <fieldset><legend>Modelos</legend><div class="presets" id="presets"></div></fieldset>
+
+  <fieldset><legend>Perfil de quem usa</legend>
+    <label class="col">Simular o acesso de
+      <select id="perfil">
+        <option value="vendedor">Vendedor (marca liberado e entregue)</option>
+        <option value="admin">Admin (marca liberado e entregue)</option>
+        <option value="visualizador">Visualizador (só vê)</option>
+      </select></label>
+    <small style="color:var(--mut)">Teste: clique em Liberar e no quadrinho de entregue nas linhas. Os totais e os filtros acompanham.</small>
+  </fieldset>
+
+  <fieldset><legend>Como a lista aparece</legend>
+    <label class="col">Colunas
+      <select id="cols">
+        <option value="planilha">Como a planilha (todas, incluindo produto)</option>
+        <option value="equilibrada">Equilibrada (sem N.F. e preço unitário)</option>
+        <option value="simples">Simples (só o essencial)</option>
+      </select></label>
+    <label class="col">Ordem
+      <select id="ordem">
+        <option value="entrega">Por entrega: liberados, atrasados, próximos, entregues no fim</option>
+        <option value="pedido">Por data do pedido</option>
+      </select></label>
+    <label class="col">Tamanho da letra <span class="v" id="fsv"></span><input type="range" id="fs" min="13" max="22" step="1"></label>
+    <label class="col">Altura das linhas <span class="v" id="pdv"></span><input type="range" id="pd" min="2" max="16" step="1"></label>
+    <label><input type="checkbox" id="zeb"><span>Listras azul-gelo</span></label>
+    <label><input type="checkbox" id="vend"><span>Mostrar vendedor sob o cliente</span></label>
+  </fieldset>
+
+  <fieldset><legend>Como o "liberado" aparece</legend>
+    <label class="col">Na coluna Entrega
+      <select id="selo">
+        <option value="texto">Texto LIBERADO em verde, centralizado</option>
+        <option value="selo">Selo verde arredondado, centralizado</option>
+      </select></label>
+    <label class="col">O botão para marcar
+      <select id="botao">
+        <option value="coluna">Coluna "Liberar" na linha</option>
+        <option value="clique">Clicar no selo da Entrega</option>
+      </select></label>
+    <label><input type="checkbox" id="atraso" ><span>Destacar atrasadas e a vencer em 2 dias<small>Vermelho e âmbar na data de entrega; as liberadas ficam verdes.</small></span></label>
+  </fieldset>
+
+  <fieldset><legend>Topo e filtros</legend>
+    <label class="col">Totais no topo
+      <select id="kpi">
+        <option value="quatro">4 cartões: A entregar, Liberados, Entregue, Total</option>
+        <option value="tres">3 cartões, como a planilha: A entregar, Entregue, Total</option>
+        <option value="nenhum">Sem cartões</option>
+      </select></label>
+    <label><input type="checkbox" id="filtros"><span>Filtros rápidos com contagem<small>Todos · A liberar · Liberados · Atrasados · Entregues</small></span></label>
+    <label><input type="checkbox" id="leg"><span>Legenda das cores sob a lista</span></label>
+    <label><input type="checkbox" id="ajuda"><span>Frase de ajuda no topo<small>"Clique em Liberar quando a fábrica liberar o pedido."</small></span></label>
+  </fieldset>
+
+  <fieldset><legend>Ver</legend>
+    <label class="col">Largura
+      <select id="larg"><option value="desk">Computador</option><option value="cel">Celular (cartões)</option></select></label>
+    <label><input type="checkbox" id="escuro"><span>Tema escuro</span></label>
+    <label><input type="checkbox" id="semLib"><span>Começar do zero (nenhum pedido liberado)</span></label>
+    <button id="zerar">Voltar os dados de exemplo</button>
+  </fieldset>
+  <div class="origem">Sessão que gerou este playground: <b>quatrelati-erp</b> (Claude Code). Autoria: Daniel Cambría.</div>
+</aside>
+
+<main>
+  <p class="nota"><b>Hoje (para o exemplo): 12/11/2026.</b> A lista é a da tela Pedidos do ERP, com a mesma estrutura de colunas da planilha de papel. Os pedidos abaixo são inventados para mostrar os casos.</p>
+  <div id="tela" class="tela"></div>
+  <div class="out"><h2>Pedido para o Claude (atualiza sozinho)</h2><pre id="prompt"></pre><button id="copiar">Copiar</button></div>
+</main>
+</div>
+
+<script>
+const HOJE = 1112; // 12/11
+const dm = s => { const [d,m]=s.split('/'); return (+m)*100 + (+d); };
+const P = (id,dp,cli,vend,ped,nf,ent,cx,un,prod,extra={}) => ({id,dp,cli,vend,ped,nf,ent,cx,peso:cx*5,un,total:cx*5*un,prod,lib:false,ok:false,...extra});
+const BASE = [
+  P(1,'28/10','VINHAIS CARAPICUIBA','Wilson',261074,'','10/11',600,22.5,'EXTRA S SAL CX 5KG',{lib:true}),
+  P(2,'29/10','FORMAGGIO RECIFE 1ª ENTREGA','Wilson',261082,'','11/11',900,23,'EXTRA S SAL CX 5KG MONTI LATTARI',{lib:true}),
+  P(3,'06/11','STOQ','Fabricio',261194,'','12/11',200,23,'EXTRA S SAL CX 5KG',{lib:true}),
+  P(4,'06/11','KING FOOD','Fabricio',261195,'','12/11',150,23,'100 CX S SAL + 50 CX COM SAL',{lib:true}),
+  P(5,'13/10','MR BEY - MBF - 3º PEDIDO','Wilson',261067,'','10/11',300,23,'EXTRA S SAL CX 20KG'),
+  P(6,'28/10','VINHAIS JACOFER','Wilson',261075,'','10/11',400,22.5,'EXTRA S SAL CX 5KG'),
+  P(7,'05/11','CARDAMONE','Fabricio',261192,'','12/11',100,23,'EXTRA S SAL CX 5KG'),
+  P(8,'05/11','ENTREMINAS DALLORA 1º PED','Wilson',261188,'','14/11',600,23,'EXTRA S SAL CX 20KG'),
+  P(9,'06/11','JCA FOODS','Fabricio',261197,'','18/11',200,23,'EXTRA S SAL CX 5KG'),
+  P(10,'20/10','MR BEY - 4º PEDIDO','Wilson',261072,'','19/11',300,23,'EXTRA S SAL CX 20KG'),
+  P(11,'06/11','GVINAH','Fabricio',261198,'','19/11',540,23,'EXTRA S SAL CX 5KG GVINAH'),
+  P(12,'08/11','RC DISTR','Wilson',261199,'','26/11',200,23,'EXTRA S SAL CX 5KG'),
+  P(13,'29/10','GRUPO CARINO PED 2','Fabricio',261080,'','15/12',200,23,'EXTRA S SAL CX 5KG'),
+  P(14,'13/10','MR BEY - MBF - 2º PEDIDO','Wilson',261066,'987','05/11',300,23,'EXTRA S SAL CX 20KG',{ok:true,lib:true}),
+  P(15,'28/10','CARDAMONE','Fabricio',261077,'988','10/11',120,23,'EXTRA S SAL CX 5KG',{ok:true,lib:true}),
+  P(16,'04/11','MONKEY COOKIE SOUZA&REQUE','Wilson',261187,'990','06/11',20,23,'EXTRA S SAL CX 5KG',{ok:true,lib:true}),
+];
+const clone = () => BASE.map(x=>({...x}));
+let D = clone();
+
+const PRESETS = {
+  'Equilibrada (recomendada)': {cols:'equilibrada',ordem:'entrega',fs:15,pd:8,zeb:1,vend:1,selo:'selo',botao:'coluna',atraso:1,kpi:'quatro',filtros:1,leg:1,ajuda:1,larg:'desk'},
+  'Igual à planilha': {cols:'planilha',ordem:'pedido',fs:14,pd:3,zeb:0,vend:0,selo:'texto',botao:'clique',atraso:0,kpi:'tres',filtros:0,leg:0,ajuda:0,larg:'desk'},
+  'Simples, para o pai': {cols:'simples',ordem:'entrega',fs:19,pd:12,zeb:1,vend:0,selo:'selo',botao:'coluna',atraso:1,kpi:'tres',filtros:1,leg:1,ajuda:1,larg:'desk'},
+  'Celular': {cols:'simples',ordem:'entrega',fs:16,pd:8,zeb:1,vend:1,selo:'selo',botao:'coluna',atraso:1,kpi:'quatro',filtros:1,leg:1,ajuda:0,larg:'cel'},
+};
+let S = {...PRESETS['Equilibrada (recomendada)'], perfil:'vendedor', escuro:0, semLib:0, filtro:'todos', q:''};
+
+const $ = id => document.getElementById(id);
+const num = (v,d=0) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const soma = L => L.reduce((a,x)=>({peso:a.peso+x.peso,cx:a.cx+x.cx,total:a.total+x.total,n:a.n+1}),{peso:0,cx:0,total:0,n:0});
+const ICO_OK = '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+const ICO_PRINT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>';
+const ICO_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+
+const estado = x => x.ok ? 'ent' : x.lib ? 'lib' : (dm(x.ent)<HOJE ? 'atr' : dm(x.ent)-HOJE<=2 ? 'logo' : 'plano');
+function ordenar(L){
+  if (S.ordem==='pedido') return L.slice().sort((a,b)=>dm(a.dp)-dm(b.dp)||a.ped-b.ped);
+  const k = x => x.ok ? 9e4 : x.lib ? 0 : dm(x.ent);
+  return L.slice().sort((a,b)=>k(a)-k(b)||a.ped-b.ped);
+}
+function filtrar(L){
+  let r = L;
+  const f = S.filtro;
+  if (f==='aliberar') r = r.filter(x=>!x.ok && !x.lib);
+  if (f==='liberados') r = r.filter(x=>!x.ok && x.lib);
+  if (f==='atrasados') r = r.filter(x=>!x.ok && !x.lib && dm(x.ent)<HOJE);
+  if (f==='entregues') r = r.filter(x=>x.ok);
+  const q = S.q.trim().toLowerCase();
+  if (q) r = r.filter(x=>(x.cli+' '+x.ped+' '+x.prod).toLowerCase().includes(q));
+  return r;
+}
+const podeMarcar = () => S.perfil!=='visualizador';
+
+function celEntrega(x){
+  const e = estado(x);
+  if (e==='ent') return `<span class="dim">${x.ent}/2026</span>`;
+  if (e==='lib') {
+    const html = S.selo==='selo' ? '<span class="selo lib">LIBERADO</span>' : '<span class="lib-txt">LIBERADO</span>';
+    return (S.botao==='clique' && podeMarcar()) ? `<span style="cursor:pointer" title="Clique para desfazer" data-lib="${x.id}">${html}</span>` : html;
+  }
+  const cls = S.atraso ? e : 'plano';
+  const t = `${x.ent}/2026`;
+  const html = `<span class="selo ${cls==='plano'?'plano':cls}">${t}</span>`;
+  return (S.botao==='clique' && podeMarcar()) ? `<span style="cursor:pointer" title="Clique quando a fábrica liberar" data-lib="${x.id}">${html}</span>` : html;
+}
+function botaoLiberar(x){
+  if (x.ok) return '<span class="m">—</span>';
+  const d = podeMarcar() ? '' : ' disabled title="Sem permissão para marcar"';
+  return x.lib ? `<button class="acao des" data-lib="${x.id}"${d}>Desfazer</button>` : `<button class="acao lib" data-lib="${x.id}"${d}>Liberar</button>`;
+}
+const chk = x => `<button class="chk${x.ok?' on':''}" data-ent="${x.id}" ${podeMarcar()?'':'disabled'} aria-label="Marcar como entregue">${x.ok?ICO_OK:''}</button>`;
+
+function colunas(){
+  const c = S.cols;
+  const todas = [
+    ['data','Data','c',x=>`<span class="m">${x.dp}/2026</span>`, c!=='simples'],
+    ['cli','Cliente','l',x=>`<span class="cli"><b>${x.cli}</b>${S.vend?`<small>${x.vend}</small>`:''}</span>`, true],
+    ['ped','Pedido','c',x=>'#'+x.ped, true],
+    ['nf','N.F.','c',x=>x.nf||'<span class="m">—</span>', c==='planilha'],
+    ['ent','Entrega','c',celEntrega, true],
+    ['cx','Caixas','r',x=>num(x.cx), c!=='simples'],
+    ['peso','Peso (kg)','r',x=>num(x.peso), true],
+    ['un','R$/kg','r',x=>num(x.un,2), c==='planilha'],
+    ['total','Total','r',x=>'<b>R$ '+num(x.total,2)+'</b>', true],
+    ['prod','Produtos','l',x=>`<span class="prod" title="${x.prod}">${x.prod}</span>`, c==='planilha'],
+    ['lib','Liberar','c',botaoLiberar, S.botao==='coluna'],
+    ['ok','Entregue','c',chk, true],
+  ];
+  return todas.filter(t=>t[4]);
+}
+const LARG = {data:9,cli:22,ped:8,nf:6,ent:12,cx:7,peso:9,un:7,total:12,prod:18,lib:8,ok:7};
+
+function tabela(L){
+  const C = colunas(); const tot = C.reduce((a,t)=>a+LARG[t[0]],0);
+  return `<div class="tw"><table class="${S.zeb?'zeb':''}"><colgroup>${C.map(t=>`<col style="width:${LARG[t[0]]/tot*100}%">`).join('')}</colgroup>
+    <thead><tr>${C.map(t=>`<th class="${t[2]==='l'?'l':t[2]==='r'?'r':''}">${t[1]}</th>`).join('')}</tr></thead>
+    <tbody>${L.length?L.map(x=>`<tr class="${x.ok?'ent':''}">${C.map(t=>`<td class="${t[2]==='l'?(t[0]==='cli'?'cli':''):t[2]}">${t[3](x)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${C.length}" class="c m" style="padding:26px">Nenhum pedido neste filtro.</td></tr>`}</tbody></table>
+    <div class="rodape-t"><span>${L.length} pedido(s) na lista</span><span>${num(soma(L).peso)} kg · R$ ${num(soma(L).total,2)}</span></div></div>`;
+}
+function cartoes(L){
+  return `<div class="cartoes">${L.map(x=>`<div class="cartao${x.ok?' ent':''}">
+    <div class="l1"><b>${x.cli}</b><span class="m">#${x.ped}</span></div>
+    ${S.vend?`<div class="l2"><span>${x.vend}</span><span>${x.dp}/2026</span></div>`:''}
+    <div class="l2"><span>${num(x.peso)} kg</span><b style="color:var(--tx)">R$ ${num(x.total,2)}</b></div>
+    <div class="l3"><span>${celEntrega(x)}</span><span style="display:flex;gap:10px;align-items:center">${S.botao==='coluna'?botaoLiberar(x):''}${chk(x)}</span></div></div>`).join('')||'<div class="m c">Nenhum pedido neste filtro.</div>'}</div>`;
+}
+
+function render(){
+  const T = $('tela');
+  T.className = 'tela'+(S.escuro?' escuro':'')+(S.larg==='cel'?' cel':'');
+  T.style.setProperty('--fs', S.fs+'px'); T.style.setProperty('--pd', S.pd+'px');
+  const pend = D.filter(x=>!x.ok), lib = pend.filter(x=>x.lib), ent = D.filter(x=>x.ok);
+  const A = soma(pend), L = soma(lib), E = soma(ent), G = soma(D);
+  const sub = v => `${num(v.peso)} kg · ${v.n} pedido(s)`;
+  let h = `<div class="topo"><div><h2>Pedidos</h2><span class="mes">Novembro de 2026</span></div>
+    <div style="display:flex;gap:8px"><button class="btn" aria-label="Imprimir">${ICO_PRINT}<span class="tx">Imprimir</span></button>${podeMarcar()?`<button class="btn pri">${ICO_PLUS}<span class="tx">Novo pedido</span></button>`:''}</div></div>`;
+  if (S.kpi==='quatro') h += `<div class="cards">
+    <div class="kpi"><div class="k">A ENTREGAR</div><div class="big">R$ ${num(A.total,2)}</div><div class="s">${sub(A)}</div></div>
+    <div class="kpi" style="border-color:var(--lib)"><div class="k" style="color:var(--lib)"><span class="lg">LIBERADOS PELA FÁBRICA</span><span class="sh">LIBERADOS</span></div><div class="big">${L.n} de ${A.n}</div><div class="s">${num(L.peso)} kg prontos</div></div>
+    <div class="kpi y"><div class="k">ENTREGUE</div><div class="big">R$ ${num(E.total,2)}</div><div class="s">${sub(E)}</div></div>
+    <div class="kpi g"><div class="k">TOTAL GERAL</div><div class="big">R$ ${num(G.total,2)}</div><div class="s">${sub(G)}</div></div></div>`;
+  if (S.kpi==='tres') h += `<div class="cards" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi simples"><div class="k">A ENTREGAR</div><div class="big">R$ ${num(A.total,2)}</div><div class="s">${sub(A)}</div></div>
+    <div class="kpi y simples"><div class="k">ENTREGUE</div><div class="big">R$ ${num(E.total,2)}</div><div class="s">${sub(E)}</div></div>
+    <div class="kpi g simples"><div class="k">TOTAL GERAL</div><div class="big">R$ ${num(G.total,2)}</div><div class="s">${sub(G)}</div></div></div>`;
+  if (S.ajuda) h += `<div class="ajuda" style="margin:0 0 10px">Quando a fábrica liberar um pedido, toque em <b>${S.botao==='coluna'?'Liberar':'na data de entrega'}</b>. Quando o caminhão sair e o cliente receber, marque o quadrinho de <b>Entregue</b>.</div>`;
+  if (S.filtros) {
+    const cont = f => ({todos:D.length, aliberar:pend.filter(x=>!x.lib).length, liberados:lib.length, atrasados:pend.filter(x=>!x.lib&&dm(x.ent)<HOJE).length, entregues:ent.length})[f];
+    h += `<div class="filtros"><div class="chips">${[['todos','Todos'],['aliberar','A liberar'],['liberados','Liberados'],['atrasados','Atrasados'],['entregues','Entregues']].map(([f,t])=>`<button class="chip${S.filtro===f?' on':''}" data-f="${f}">${t}<span class="n">${cont(f)}</span></button>`).join('')}</div>
+      <input type="text" class="busca" id="q" placeholder="Buscar cliente, pedido, produto" value="${S.q}"></div>`;
+  }
+  const Lst = ordenar(filtrar(D));
+  h += S.larg==='cel' ? cartoes(Lst) : tabela(Lst);
+  if (S.leg) h += `<div class="leg"><span><span class="selo lib">LIBERADO</span> a fábrica liberou, falta entregar</span>${S.atraso?'<span><span class="selo atr">00/00/0000</span> entrega vencida</span><span><span class="selo logo">00/00/0000</span> vence em até 2 dias</span>':''}<span><span class="selo ent">linha amarela</span> já entregue</span></div>`;
+  T.innerHTML = h;
+  T.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>{ if(!podeMarcar()) return; const x=D.find(y=>y.id==b.dataset.lib); x.lib=!x.lib; render(); prompt(); });
+  T.querySelectorAll('[data-ent]').forEach(b=>b.onclick=()=>{ if(!podeMarcar()) return; const x=D.find(y=>y.id==b.dataset.ent); x.ok=!x.ok; if(x.ok) x.lib=true; render(); prompt(); });
+  T.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ S.filtro=b.dataset.f; render(); });
+  const q=$('q'); if(q) q.oninput=e=>{ S.q=e.target.value; const pos=e.target.selectionStart; render(); const n=$('q'); n.focus(); n.setSelectionRange(pos,pos); };
+}
+
+function prompt(){
+  const p = ['Reforme a lista da tela Pedidos do ERP e acrescente a marcação "liberado pela fábrica", conforme o playground aprovado. "Liberado" é uma anotação de logística: a fábrica liberou o pedido para entrega, e os vendedores a acompanham porque a produção costuma atrasar. A data de entrega combinada continua guardada; o pedido liberado e não entregue mostra LIBERADO centralizado na coluna Entrega. Admin e vendedor marcam e desmarcam, o visualizador só vê, e cada marcação entra no log de atividades.'];
+  p.push({equilibrada:'Colunas: Data, Cliente, Pedido, Entrega, Caixas, Peso, Total, Liberar e Entregue.',planilha:'Colunas como a planilha: Data, Cliente, Pedido, N.F., Entrega, Caixas, Peso, R$/kg, Total, Produtos, Liberar e Entregue.',simples:'Colunas essenciais: Cliente, Pedido, Entrega, Peso, Total, Liberar e Entregue.'}[S.cols]+(S.botao==='clique'?' Sem coluna Liberar: o clique na data de entrega marca e desmarca.':''));
+  p.push(S.ordem==='entrega'?'Ordenar por entrega: liberados primeiro, depois atrasados e próximos, entregues no fim.':'Ordenar pela data do pedido.');
+  p.push(`${S.selo==='selo'?'LIBERADO em selo verde arredondado':'LIBERADO em texto verde'}, centralizado.`);
+  if (S.atraso) p.push('Data de entrega vencida em vermelho e a que vence em até 2 dias em âmbar.');
+  p.push({quatro:'No topo, quatro cartões: A entregar, Liberados pela fábrica, Entregue e Total geral.',tres:'No topo, três cartões como a planilha: A entregar, Entregue e Total geral.',nenhum:'Sem cartões de totais no topo.'}[S.kpi]);
+  if (S.filtros) p.push('Filtros rápidos com contagem: Todos, A liberar, Liberados, Atrasados e Entregues, mais busca por cliente, pedido ou produto.');
+  if (S.vend) p.push('Mostrar o vendedor sob o nome do cliente.');
+  if (S.zeb) p.push('Listras azul-gelo; linha entregue em amarelo-ouro com barra à esquerda.');
+  if (S.leg) p.push('Legenda das cores sob a lista.');
+  if (S.ajuda) p.push('Frase de ajuda no topo explicando Liberar e Entregue, para quem usa pouco o computador.');
+  p.push(`Letra de ${S.fs}px, ${S.pd}px de respiro nas linhas; abaixo de 768px a lista vira cartões e o topo se compacta: botão Imprimir só com ícone, quatro cartões de totais em duas colunas com valores menores (rótulo "Liberados" em vez de "Liberados pela fábrica", sem a frase de ajuda), busca em linha própria de largura total e filtros numa única faixa rolável na horizontal, sem quebrar em várias linhas. Manter o DataTable único, o tema escuro e a paleta Quatrelati. Começar do zero: nenhum pedido da planilha é importado.`);
+  $('prompt').textContent = p.join(' ');
+}
+
+function sync(){
+  ['cols','ordem','selo','botao','kpi','larg','perfil'].forEach(k=>$(k).value=S[k]);
+  ['zeb','vend','atraso','filtros','leg','ajuda','escuro','semLib'].forEach(k=>$(k).checked=!!S[k]);
+  $('fs').value=S.fs; $('pd').value=S.pd; $('fsv').textContent=S.fs+' px'; $('pdv').textContent=S.pd+' px';
+}
+function update(){ render(); prompt(); }
+['cols','ordem','selo','botao','kpi','larg','perfil'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.value; update();});
+['zeb','vend','atraso','filtros','leg','ajuda','escuro'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked?1:0; update();});
+$('semLib').onchange=e=>{ S.semLib=e.target.checked?1:0; D=clone(); if(S.semLib) D.forEach(x=>{x.lib=false;x.ok=false;}); update(); };
+['fs','pd'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value; sync(); update();});
+Object.keys(PRESETS).forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ S={...S,...PRESETS[n]}; sync(); update(); }; $('presets').appendChild(b); });
+$('zerar').onclick=()=>{ D=clone(); S.semLib=0; S.filtro='todos'; S.q=''; sync(); update(); };
+$('copiar').onclick=async e=>{ await navigator.clipboard.writeText($('prompt').textContent); e.target.textContent='Copiado!'; setTimeout(()=>e.target.textContent='Copiar',1200); };
+if (location.hash==='#cel') S={...S,...PRESETS['Celular']};
+sync(); update();
+</script>
+</body>
+</html>

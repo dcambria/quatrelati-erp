@@ -83,6 +83,8 @@ CREATE TABLE pedidos (
     preco_unitario DECIMAL(10,2) NOT NULL,
     total DECIMAL(14,2) NOT NULL,
     entregue BOOLEAN DEFAULT false,
+    liberado_em TIMESTAMP,
+    liberado_por INTEGER REFERENCES usuarios(id),
     observacoes TEXT,
     created_by INTEGER REFERENCES usuarios(id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

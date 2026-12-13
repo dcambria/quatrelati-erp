@@ -47,7 +47,24 @@
   .filtros { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
   .chip { border:1px solid var(--ln); background:var(--card); color:var(--tx); border-radius:20px; padding:4px 12px; font-size:calc(var(--fs) * .88); cursor:pointer; width:auto; font-weight:600; }
   .chip.on { background:var(--hd); border-color:var(--hd); color:#fff; } .chip .n { opacity:.75; font-weight:400; margin-left:4px; }
-  .busca { margin-left:auto; max-width:230px; background:var(--card); color:var(--tx); border-color:var(--ln); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .tela .busca { margin-left:auto; max-width:240px; background:var(--card); color:var(--tx); border:1px solid var(--ln); border-radius:8px; padding:7px 10px; }
+  .tela .busca::placeholder { color:var(--mu); }
+  .sh { display:none; }
+  /* ---- celular: topo compacto ---- */
+  .tela.cel .topo { margin-bottom:8px; flex-wrap:nowrap; } .tela.cel .topo h2 { font-size:calc(var(--fs) * 1.3); }
+  .tela.cel .btn { padding:6px 10px; } .tela.cel .btn .tx { display:none; } .tela.cel .btn.pri .tx { display:inline; }
+  .tela.cel .cards { gap:6px; margin-bottom:8px; }
+  .tela.cel .kpi { padding:6px 10px; border-radius:8px; }
+  .tela.cel .kpi .big { font-size:calc(var(--fs) * 1.1); } .tela.cel .kpi .k { font-size:calc(var(--fs) * .66); }
+  .tela.cel .kpi .s { font-size:calc(var(--fs) * .72); }
+  .tela.cel .kpi .lg { display:none; } .tela.cel .kpi .sh { display:inline; }
+  .tela.cel .ajuda { display:none; }
+  .tela.cel .filtros { flex-direction:column; align-items:stretch; gap:8px; }
+  .tela.cel .busca { order:-1; max-width:none; width:100%; margin:0; }
+  .tela.cel .chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+  .tela.cel .chip { white-space:nowrap; flex:none; }
+  .tela.cel .leg { flex-direction:column; align-items:flex-start; gap:6px; }
   .tw { background:var(--card); border:1px solid var(--ln); border-radius:10px; overflow:hidden; }
   table { border-collapse:collapse; width:100%; table-layout:fixed; }
   th { background:var(--hd); color:var(--hdt); font-size:calc(var(--fs) * .74); letter-spacing:.05em; text-transform:uppercase; padding:9px 8px; text-align:center; white-space:nowrap; }
@@ -284,10 +301,10 @@ function render(){
   const A = soma(pend), L = soma(lib), E = soma(ent), G = soma(D);
   const sub = v => `${num(v.peso)} kg · ${v.n} pedido(s)`;
   let h = `<div class="topo"><div><h2>Pedidos</h2><span class="mes">Novembro de 2026</span></div>
-    <div style="display:flex;gap:8px"><button class="btn">${ICO_PRINT}Imprimir</button>${podeMarcar()?`<button class="btn pri">${ICO_PLUS}Novo pedido</button>`:''}</div></div>`;
+    <div style="display:flex;gap:8px"><button class="btn" aria-label="Imprimir">${ICO_PRINT}<span class="tx">Imprimir</span></button>${podeMarcar()?`<button class="btn pri">${ICO_PLUS}<span class="tx">Novo pedido</span></button>`:''}</div></div>`;
   if (S.kpi==='quatro') h += `<div class="cards">
     <div class="kpi"><div class="k">A ENTREGAR</div><div class="big">R$ ${num(A.total,2)}</div><div class="s">${sub(A)}</div></div>
-    <div class="kpi" style="border-color:var(--lib)"><div class="k" style="color:var(--lib)">LIBERADOS PELA FÁBRICA</div><div class="big">${L.n} de ${A.n}</div><div class="s">${num(L.peso)} kg prontos para sair</div></div>
+    <div class="kpi" style="border-color:var(--lib)"><div class="k" style="color:var(--lib)"><span class="lg">LIBERADOS PELA FÁBRICA</span><span class="sh">LIBERADOS</span></div><div class="big">${L.n} de ${A.n}</div><div class="s">${num(L.peso)} kg prontos</div></div>
     <div class="kpi y"><div class="k">ENTREGUE</div><div class="big">R$ ${num(E.total,2)}</div><div class="s">${sub(E)}</div></div>
     <div class="kpi g"><div class="k">TOTAL GERAL</div><div class="big">R$ ${num(G.total,2)}</div><div class="s">${sub(G)}</div></div></div>`;
   if (S.kpi==='tres') h += `<div class="cards" style="grid-template-columns:repeat(3,1fr)">
@@ -297,7 +314,7 @@ function render(){
   if (S.ajuda) h += `<div class="ajuda" style="margin:0 0 10px">Quando a fábrica liberar um pedido, toque em <b>${S.botao==='coluna'?'Liberar':'na data de entrega'}</b>. Quando o caminhão sair e o cliente receber, marque o quadrinho de <b>Entregue</b>.</div>`;
   if (S.filtros) {
     const cont = f => ({todos:D.length, aliberar:pend.filter(x=>!x.lib).length, liberados:lib.length, atrasados:pend.filter(x=>!x.lib&&dm(x.ent)<HOJE).length, entregues:ent.length})[f];
-    h += `<div class="filtros">${[['todos','Todos'],['aliberar','A liberar'],['liberados','Liberados'],['atrasados','Atrasados'],['entregues','Entregues']].map(([f,t])=>`<button class="chip${S.filtro===f?' on':''}" data-f="${f}">${t}<span class="n">${cont(f)}</span></button>`).join('')}
+    h += `<div class="filtros"><div class="chips">${[['todos','Todos'],['aliberar','A liberar'],['liberados','Liberados'],['atrasados','Atrasados'],['entregues','Entregues']].map(([f,t])=>`<button class="chip${S.filtro===f?' on':''}" data-f="${f}">${t}<span class="n">${cont(f)}</span></button>`).join('')}</div>
       <input type="text" class="busca" id="q" placeholder="Buscar cliente, pedido, produto" value="${S.q}"></div>`;
   }
   const Lst = ordenar(filtrar(D));
@@ -322,7 +339,7 @@ function prompt(){
   if (S.zeb) p.push('Listras azul-gelo; linha entregue em amarelo-ouro com barra à esquerda.');
   if (S.leg) p.push('Legenda das cores sob a lista.');
   if (S.ajuda) p.push('Frase de ajuda no topo explicando Liberar e Entregue, para quem usa pouco o computador.');
-  p.push(`Letra de ${S.fs}px, ${S.pd}px de respiro nas linhas; abaixo de 768px a lista vira cartões. Manter o DataTable único, o tema escuro e a paleta Quatrelati. Começar do zero: nenhum pedido da planilha é importado.`);
+  p.push(`Letra de ${S.fs}px, ${S.pd}px de respiro nas linhas; abaixo de 768px a lista vira cartões e o topo se compacta: botão Imprimir só com ícone, quatro cartões de totais em duas colunas com valores menores (rótulo "Liberados" em vez de "Liberados pela fábrica", sem a frase de ajuda), busca em linha própria de largura total e filtros numa única faixa rolável na horizontal, sem quebrar em várias linhas. Manter o DataTable único, o tema escuro e a paleta Quatrelati. Começar do zero: nenhum pedido da planilha é importado.`);
   $('prompt').textContent = p.join(' ');
 }
 
@@ -339,6 +356,7 @@ $('semLib').onchange=e=>{ S.semLib=e.target.checked?1:0; D=clone(); if(S.semLib)
 Object.keys(PRESETS).forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ S={...S,...PRESETS[n]}; sync(); update(); }; $('presets').appendChild(b); });
 $('zerar').onclick=()=>{ D=clone(); S.semLib=0; S.filtro='todos'; S.q=''; sync(); update(); };
 $('copiar').onclick=async e=>{ await navigator.clipboard.writeText($('prompt').textContent); e.target.textContent='Copiado!'; setTimeout(()=>e.target.textContent='Copiar',1200); };
+if (location.hash==='#cel') S={...S,...PRESETS['Celular']};
 sync(); update();
 </script>
 </body>

@@ -65,6 +65,8 @@ function valorOrdenacao(coluna, linha) {
  * - selectable, selectedKeys (Set), onSelectionChange(Set), maxSelection, onSelectionLimit(max)
  * - bulkActions(selectedRows): botões extras da barra "N selecionados"
  * - onRowClick(row)
+ * - rowClassName(row, indice): classes que substituem o fundo da linha quando devolve texto; no cartão
+ *   do celular o índice vem vazio (só o destaque por estado vale)
  * - renderExpanded(row), isExpandable(row): linha expansível
  * - renderCard(row): cartão do celular (padrão: gerado das colunas)
  * - noun: { singular, plural }, totalCount: total no servidor (paginação)
@@ -88,6 +90,7 @@ export default function DataTable({
   onSelectionLimit,
   bulkActions,
   onRowClick,
+  rowClassName,
   renderExpanded,
   isExpandable = () => true,
   renderCard,
@@ -364,9 +367,12 @@ export default function DataTable({
                 const selecionada = selecionados.has(chave);
                 const expandivel = expansivel && isExpandable(linha);
                 const expandida = expandivel && linhaExpandida(chave);
+                const destaque = rowClassName ? rowClassName(linha, indice) : '';
                 const fundo = selecionada
                   ? 'bg-quatrelati-blue-50 dark:bg-quatrelati-blue-900/30'
-                  : indice % 2 === 1
+                  : destaque
+                    ? destaque
+                    : indice % 2 === 1
                     ? 'bg-gray-50/80 dark:bg-gray-800/40'
                     : 'bg-white dark:bg-gray-900';
                 return (
@@ -469,7 +475,7 @@ export default function DataTable({
             return (
               <div
                 key={chave}
-                className={`rounded-lg border p-4 ${selecionada ? 'border-quatrelati-blue-400 bg-quatrelati-blue-50 dark:bg-quatrelati-blue-900/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'}`}
+                className={`rounded-lg border p-4 ${selecionada ? 'border-quatrelati-blue-400 bg-quatrelati-blue-50 dark:bg-quatrelati-blue-900/20' : (rowClassName && rowClassName(linha)) || 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'}`}
                 onClick={onRowClick ? () => onRowClick(linha) : undefined}
               >
                 {renderCard ? (

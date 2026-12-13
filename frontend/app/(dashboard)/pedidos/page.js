@@ -1,6 +1,7 @@
 'use client';
 // =====================================================
 // Pagina de Gestao de Pedidos
+// v2.7.0 - Liberado pela fábrica: Liberar/Desfazer, quatro cartões de totais e filtros rápidos
 // v2.6.0 - Aba Cancelados + fix criação orçamentos
 // =====================================================
 
@@ -37,7 +38,7 @@ import { MESES, isCurrentMonth } from './utils';
 
 export default function PedidosPage() {
   const searchParams = useSearchParams();
-  const { canEdit, canViewAll, user, isSuperAdmin } = useAuth();
+  const { canEdit, canLiberar, canViewAll, user, isSuperAdmin } = useAuth();
   const { vendedorId: vendedorGlobal } = useVendedorFilter();
 
   // Aba ativa: 'pedidos', 'orcamentos' ou 'cancelados'
@@ -66,6 +67,8 @@ export default function PedidosPage() {
   const [filtroCliente, setFiltroCliente] = useState(urlClienteId || '');
   const [filtroProduto, setFiltroProduto] = useState(urlProdutoId || '');
   const [busca, setBusca] = useState('');
+  // Filtro rápido da lista: todos | aliberar | liberados | atrasados | entregues
+  const [filtroRapido, setFiltroRapido] = useState('todos');
   const [showFilters, setShowFilters] = useState(false);
 
   // Verificar se há filtros ativos (além do mês/ano atual)
@@ -89,6 +92,7 @@ export default function PedidosPage() {
 
   const limparFiltros = () => {
     setFiltroStatus('todos');
+    setFiltroRapido('todos');
     setFiltroCliente('');
     setFiltroProduto('');
     setMes(mesAtual);
@@ -252,6 +256,28 @@ export default function PedidosPage() {
     } catch (error) {
       console.error('Erro ao marcar como entregue:', error);
       toast.error('Erro ao atualizar pedido');
+    }
+  };
+
+  const liberarPedido = async (pedido) => {
+    try {
+      await api.patch(`/pedidos/${pedido.id}/liberar`);
+      toast.success('Pedido marcado como liberado pela fábrica');
+      carregarPedidos();
+    } catch (error) {
+      console.error('Erro ao liberar pedido:', error);
+      toast.error(error.message || 'Erro ao liberar pedido');
+    }
+  };
+
+  const desfazerLiberacao = async (pedido) => {
+    try {
+      await api.patch(`/pedidos/${pedido.id}/desfazer-liberacao`);
+      toast.success('Liberação desfeita');
+      carregarPedidos();
+    } catch (error) {
+      console.error('Erro ao desfazer liberação:', error);
+      toast.error(error.message || 'Erro ao desfazer liberação');
     }
   };
 
@@ -581,7 +607,7 @@ export default function PedidosPage() {
       {/* Container principal */}
       <div className="space-y-4">
         {/* Resumo por Status */}
-        <ResumoPedidos totais={totais} pedidos={pedidos} />
+        <ResumoPedidos totais={totais} aba={abaAtiva} />
 
         {/* Busca Rápida */}
         <div className="relative">
@@ -603,12 +629,42 @@ export default function PedidosPage() {
           )}
         </div>
 
+        {/* Filtros rápidos com contagem (só na aba de pedidos) */}
+        {abaAtiva === 'pedidos' && totais && (
+          <nav aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none]">
+            {[
+              ['todos', 'Todos', parseInt(totais.quantidade_pedidos) || 0],
+              ['aliberar', 'A liberar', Math.max(0, (parseInt(totais.pendentes) || 0) - (parseInt(totais.liberados) || 0))],
+              ['liberados', 'Liberados', parseInt(totais.liberados) || 0],
+              ['atrasados', 'Atrasados', parseInt(totais.atrasados) || 0],
+              ['entregues', 'Entregues', parseInt(totais.entregues) || 0],
+            ].map(([chave, rotulo, qtd]) => (
+              <button
+                key={chave}
+                type="button"
+                aria-pressed={filtroRapido === chave}
+                onClick={() => setFiltroRapido(chave)}
+                className={`flex-none whitespace-nowrap px-3 py-1 rounded-full border text-sm font-semibold transition-colors ${
+                  filtroRapido === chave
+                    ? 'bg-quatrelati-blue-600 border-quatrelati-blue-600 text-white'
+                    : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-quatrelati-blue-400'
+                }`}
+              >
+                {rotulo}
+                <span className={`ml-1.5 font-normal ${filtroRapido === chave ? 'text-white/80' : 'text-gray-400'}`}>{qtd}</span>
+              </button>
+            ))}
+          </nav>
+        )}
+
         {/* Tabela */}
         <TabelaPedidos
           pedidos={pedidos}
           busca={busca}
           loading={loading}
           canEdit={canEdit}
+          canLiberar={canLiberar}
+          filtroRapido={abaAtiva === 'pedidos' ? filtroRapido : 'todos'}
           isSuperAdmin={isSuperAdmin}
           isOrcamento={abaAtiva === 'orcamentos'}
           isCancelados={abaAtiva === 'cancelados'}
@@ -620,6 +676,8 @@ export default function PedidosPage() {
           onConverterOrcamento={converterOrcamento}
           onMarcarEntregue={marcarEntregue}
           onReverterEntrega={setRevertConfirm}
+          onLiberar={liberarPedido}
+          onDesfazerLiberacao={desfazerLiberacao}
           onBaixarPDF={baixarPDFPedido}
         />
       </div>

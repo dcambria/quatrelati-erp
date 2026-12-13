@@ -47,6 +47,8 @@ export function AuthProvider({ children }) {
   const podeVisualizarTodos = user?.pode_visualizar_todos || false;
   // Admin pode editar, vendedor com visualização pode ver mas não editar
   const canEdit = isAdmin;
+  // Marcar pedido como liberado pela fábrica: admin e vendedor (o visualizador só vê)
+  const canLiberar = isAdmin || isVendedor;
   // Pode ver todos os dados se for admin ou tiver a flag
   const canViewAll = isAdmin || podeVisualizarTodos;
 
@@ -63,6 +65,7 @@ export function AuthProvider({ children }) {
         isVendedor,
         podeVisualizarTodos,
         canEdit,
+        canLiberar,
         canViewAll,
       }}
     >

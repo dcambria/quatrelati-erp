@@ -89,6 +89,7 @@ test.describe('Pedidos: liberado pela fábrica (vendedor)', () => {
   test('ordem: liberado primeiro, depois pela data de entrega, entregue por último', async ({ page }) => {
     await page.goto('/pedidos');
     await expect(linhas(page)).toHaveCount(5);
+    if (process.env.ESCURO) { await page.getByRole('button', { name: /Modo Escuro/ }).click(); await page.waitForTimeout(900); }
     if (process.env.CAPTURA) await page.screenshot({ path: process.env.CAPTURA, fullPage: true });
     const clientes = await linhas(page).locator('td:nth-child(4)').allInnerTexts().catch(() => []);
     const texto = (await linhas(page).allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));

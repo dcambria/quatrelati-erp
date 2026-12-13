@@ -51,12 +51,13 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: admin e vendedor marcam e desmarcam um pedido pendente, o visualizador recebe 403, cada marcação aparece no log com quem e quando, o selo LIBERADO aparece centralizado na lista, e há teste automatizado das rotas; `npm run lint` e `npm run build` passam.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
       Perguntas abertas: nenhuma.
+      Onde parou (13/12/2026): código pronto e commitado na branch `feat/pedido-liberado`, sem PR nem deploy. Provado: 13 testes novos das rotas `liberar` e `desfazer-liberacao` (permissões, 401, 403 do visualizador, 404, 409, 400, entrega) mais 1 dos totais, e os 55 de pedidos e activityLog que já existiam seguem passando; 8 cenários novos de Playwright com API simulada. Falta: PR, merge, rodar a migração `011` em produção (pelo bit-infra, com dump antes) e o Daniel conferir marcando um pedido de verdade. Versão 1.8.0.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhm5y>
-- [ ] **10 · Lista e impressão de pedidos no padrão da planilha, estilo "zebra suave"**
+- [/] **10 · Lista e impressão de pedidos no padrão da planilha, estilo "zebra suave"**
       Pedido do Daniel em 12/12/2026: quem opera o sistema é o pai dele, com pouca familiaridade com
       computador, e a folha impressa tem de seguir a planilha de papel "Vendas e Entregas". Playground
       aprovado: `docs/playground-impressao-pedidos.html`, estilo "zebra suave" (A4 paisagem, Calibri, faixa
@@ -71,6 +72,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: o botão Imprimir gera A4 paisagem com a mesma quebra de folha da pré-visualização, conferida por captura em claro e escuro e por PDF gerado; a lista da tela mostra a mesma ordem, cores e LIBERADO; `npm run lint` e `npm run build` passam.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
       Perguntas abertas: nenhuma. Decisão do Daniel em 12/12/2026: os dados da planilha não são migrados, o sistema começa do zero; o playground usa dados de exemplo só para o visual.
+      Onde parou (13/12/2026): a lista da tela de Pedidos está pronta e commitada na branch `feat/pedido-liberado` (cartões de totais, filtros rápidos, LIBERADO centralizado, cores de atraso, linha entregue em ouro, cartões no celular), conferida por captura no computador, no celular e no tema escuro. Falta a impressão em A4 paisagem no estilo "zebra suave" (botão Imprimir), o PR, o deploy e o Daniel olhar em produção.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12 · Depende de: 17tr6jhhm5y**
       **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**

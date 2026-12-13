@@ -32,30 +32,51 @@
   /* ---------- a folha: A4 paisagem = 297 x 210 mm = 1123 x 793 px ---------- */
   .sheet { background:#fff; width:1123px; height:793px; padding:26px; position:relative; overflow:hidden; color:#000;
            font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif; box-shadow:0 4px 24px #0008; flex:none; }
+  .sheet { --grid:#000; --gw:1px; --hd:#1F4E79; --thb:#fff; --y:#ff0; --yt:#f00; --zb:#eef2f6; }
   .band { background:#1F4E79; color:#fff; text-align:center; font-family:Cambria,"Times New Roman",serif; font-weight:700;
           display:flex; align-items:center; justify-content:center; white-space:pre; }
   .band.slim { font-family:Calibri,Carlito,Arial,sans-serif; letter-spacing:.03em; }
   .resumo { display:grid; position:relative; }
-  .resumo > div { border:1px solid #000; display:flex; align-items:center; padding:0 6px; font-weight:700; font-size:var(--fs); min-width:0; white-space:nowrap; }
-  .resumo .h { background:#1F4E79; color:#fff; justify-content:center; font-size:calc(var(--fs) * .78); border-color:#fff; }
-  .resumo .nb { border:0; background:none; }
-  .resumo .r { justify-content:flex-end; } .resumo .c { justify-content:center; }
-  .resumo .y { background:#ff0; color:#f00; } .resumo .yk { background:#ff0; color:#111; }
+  .resumo > div { border:var(--gw) solid var(--grid); display:flex; align-items:center; padding:0 6px; font-weight:700; font-size:var(--fs); min-width:0; white-space:nowrap; background:#fff; }
+  .resumo.fix > div { margin:0 -1px -1px 0; }
+  .resumo .h { background:var(--hd); color:#fff; justify-content:center; font-size:calc(var(--fs) * .78); border-color:var(--thb); }
+  .resumo .r { justify-content:flex-end; } .resumo .c { justify-content:center; } .resumo .rs { justify-content:space-between; }
+  .resumo .y { background:var(--y); color:var(--yt); } .resumo .yk { background:var(--y); color:#000; }
   .box { border:1.5px solid #1F4E79; background:#f3f8fc; padding:4px 8px; font-size:calc(var(--fs) * .8); line-height:1.2; overflow:hidden; font-weight:400; }
   .box b { color:#1F4E79; } .box .t { font-weight:700; color:#fff; background:#1F4E79; margin:-4px -8px 3px; padding:2px 8px; letter-spacing:.04em; }
   .box .l { display:flex; justify-content:space-between; gap:8px; } .box .l.red { color:#b00000; font-weight:700; } .box .l.grn { color:#0a6a2e; font-weight:700; }
   table.t { border-collapse:collapse; width:100%; table-layout:fixed; font-size:var(--fs); }
-  .t th { background:#1F4E79; color:#fff; font-size:calc(var(--fs) * .72); border:1px solid #fff; padding:0 2px; font-weight:700; height:var(--th); line-height:1; }
-  .t td { border:1px solid #000; padding:0 3px; height:var(--rh); line-height:calc(var(--rh) - 2px); overflow:hidden; white-space:nowrap; font-weight:400; }
+  .t th { white-space:nowrap; background:var(--hd); color:#fff; font-size:calc(var(--fs) * .72); border:var(--gw) solid var(--thb); padding:0 2px; font-weight:700; height:var(--th); line-height:1; }
+  .t td { border:var(--gw) solid var(--grid); padding:0 3px; height:var(--rh); line-height:calc(var(--rh) - 2px); overflow:hidden; white-space:nowrap; font-weight:400; }
   .t td.pre { white-space:pre; }
   .t td.r { text-align:right; } .t td.c { text-align:center; }
   .t td.rs { text-align:left; } .t td.rs span { float:right; }
-  .t tr.ok td { background:#ff0; color:#f00; } .t tr.ok.escuro td { color:#111; font-weight:600; }
-  .t tr.zb td { background:#eef2f6; }
+  .t.al td { text-overflow:ellipsis; padding:0 5px; } .t.al th.l { text-align:left; padding-left:5px; } .t.al th.rr { text-align:right; padding-right:5px; }
+  .t tr.ok td { background:var(--y); color:var(--yt); } .t tr.ok.escuro td { color:#111; font-weight:600; }
+  .t tr.zb td { background:var(--zb); }
   .t td.lib { color:#0a6a2e; font-weight:700; } .t td.atr { background:#ffc9c9 !important; color:#b00000 !important; font-weight:700; } .t td.logo { background:#fff3b0 !important; font-weight:700; }
   .chk { display:inline-block; vertical-align:middle; border:1.6px solid #222; border-radius:2px; background:#fff; position:relative; margin-top:-2px; }
   .chk.on::after { content:""; position:absolute; left:30%; top:4%; width:30%; height:62%; border:solid #e00; border-width:0 2.4px 2.4px 0; transform:rotate(45deg); }
   .chk.on { border-color:#e00; }
+  /* ---- 5 estilos: todos mantêm o azul-marinho, o amarelo, a Calibri e a Cambria da planilha ---- */
+  .t-fio { --grid:#c3cfdb; --thb:#1F4E79; --y:#ffe94d; --yt:#b00000; --zb:#f4f7fa; }
+  .t-fio .band { border-bottom:4px solid #f5c400; }
+  .t-fio .t td { border-width:0 0 1px 0; } .t-fio .t th { border-width:0 0 3px 0; border-color:#f5c400; }
+  .t-fio .t { border-bottom:2px solid #1F4E79; } .t-fio .resumo > div { border-width:0 0 1px 0; }
+  .t-suave { --grid:#d5dfe9; --thb:#2d6a9f; --y:#fff1a6; --yt:#9c1a00; --zb:#f2f7fb; }
+  .t-suave .band, .t-cartoes .band { border-radius:7px; }
+  .t-suave .tw, .t-cartoes .tw { border-radius:7px; overflow:hidden; border:1.5px solid #1F4E79; }
+  .t-suave .t tr.ok td:first-child, .t-cartoes .t tr.ok td:first-child { box-shadow:inset 5px 0 0 #f5a800; }
+  .t-suave .resumo > div { border-radius:3px; }
+  .t-cartoes { --grid:#d5dfe9; --thb:#2d6a9f; --y:#fff1a6; --yt:#9c1a00; --zb:#f2f7fb; }
+  .cards { display:flex; gap:10px; width:74%; }
+  .card { flex:1; border-radius:8px; border:1.5px solid #1F4E79; background:#fff; padding:5px 10px; display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
+  .card .k { font-size:calc(var(--fs) * .7); letter-spacing:.08em; font-weight:700; color:#1F4E79; } .card .big { font-size:calc(var(--fs) * 1.5); font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .card .s { font-size:calc(var(--fs) * .78); color:#333; } .card.y { background:#fff1a6; border-color:#f5a800; } .card.y .big { color:#9c1a00; }
+  .card.g { background:#1F4E79; } .card.g .k, .card.g .big, .card.g .s { color:#fff; }
+  .t-contraste { --grid:#000; --gw:1.6px; --hd:#12395c; --y:#ffeb00; --yt:#000; --zb:#e9edf1; }
+  .t-contraste .t td { font-weight:600; } .t-contraste .t tr.ok td { font-weight:800; } .t-contraste .resumo > div { font-weight:800; }
+  .t-contraste .band { border-bottom:5px solid #ffeb00; }
   .rod { position:absolute; left:26px; right:26px; bottom:9px; font-size:11px; color:#444; display:flex; justify-content:space-between; gap:12px; }
   .out { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
   .out h2 { margin:0 0 6px; font-size:13px; color:var(--acc); }
@@ -116,6 +137,18 @@
       </select></label>
   </fieldset>
 
+  <fieldset><legend>Estilo</legend>
+    <label class="col">Visual da folha
+      <select id="tema">
+        <option value="classica">1 · Planilha clássica (corrigida)</option>
+        <option value="fio">2 · Fio fino</option>
+        <option value="suave">3 · Zebra suave</option>
+        <option value="cartoes">4 · Cartões de totais</option>
+        <option value="contraste">5 · Alto contraste</option>
+      </select></label>
+    <label><input type="checkbox" id="estilos"><span>Ver os 5 estilos, um sobre o outro<small>Mostra a folha 1 de cada, com as suas melhorias.</small></span></label>
+  </fieldset>
+
   <fieldset><legend>Ver</legend>
     <label><input type="checkbox" id="cmp"><span>Mostrar o original acima, para comparar</span></label>
     <button id="imprimir" style="width:100%">Imprimir (A4 paisagem)</button>
@@ -166,11 +199,11 @@ const DADOS = [
 ];
 // o PDF original lista 25 pedidos; confere com 21 a entregar + 4 entregues
 
-const ORIG = { padr:0, fmt:0, escuro:0, selos:0, prox:0, cab:0, rodape:0, obs:0, zebra:0, grande:0, ordem:'planilha', fs:15, lh:0, bl:3, ref:'08/11' };
-const MELHOR = { padr:1, fmt:1, escuro:1, selos:1, prox:1, cab:1, rodape:1, obs:1, zebra:0, grande:1, ordem:'entrega', fs:14, lh:1, bl:2, ref:'12/11' };
-const GRANDE = { ...MELHOR, fs:19, lh:5, zebra:1, bl:3, ref:'12/11' };
-const PRESETS = { 'Original (fiel ao PDF)':ORIG, 'Melhorado':MELHOR, 'Melhorado, letra grande (para o pai)':GRANDE };
-let S = { ...MELHOR, cmp:true };
+const ORIG = { tema:'classica', padr:0, fmt:0, escuro:0, selos:0, prox:0, cab:0, rodape:0, obs:0, zebra:0, grande:0, ordem:'planilha', fs:15, lh:0, bl:3, ref:'08/11' };
+const MELHOR = { tema:'classica', padr:1, fmt:1, escuro:0, selos:1, prox:1, cab:1, rodape:1, obs:0, zebra:1, grande:0, ordem:'entrega', fs:14, lh:1, bl:0, ref:'12/11' };
+const GRANDE = { ...MELHOR, fs:19, lh:5, escuro:1, grande:1, bl:3 };
+const PRESETS = { 'Original (fiel ao PDF)':ORIG, 'Melhorado (a sua escolha)':MELHOR, 'Melhorado, letra grande (para o pai)':GRANDE };
+let S = { ...MELHOR, cmp:false, estilos:true };
 
 const $ = id => document.getElementById(id);
 const num = (v,d=0) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -206,24 +239,24 @@ function resumoHTML(c, m){
   // colunas do quadro, medidas do PDF: c1 123 · c2 122 · c3 76 · c4 PESO 89 · c5 UNIT 84 · c6 R$ 32 · c7 valor 138 · c8 pedidos 275
   const cols = '123fr 122fr 76fr 89fr 84fr 32fr 138fr 275fr';
   const cel = (txt,row,col,cls='',st='') => `<div class="${cls}" style="grid-row:${row};grid-column:${col};${st}">${txt}</div>`;
-  const yel = 'background:#ff0;color:'+(c.escuro?'#111':'#f00');
-  const brc = 'background:#fff';
   let g = '';
-  const lin = (rot,v,row,st) => cel(rot,row,'2 / 4','r',st) + cel(v.peso,row,4,'r',st) + cel(v.cx,row,5,'r',st) + cel('R$',row,6,'',st) + cel(num(v.total,2),row,7,'r',st) + cel(v.n,row,8,'c',st);
-  if (!c.fmt) {
+  if (!c.fmt) {                                   // fiel ao PDF: R$ e valor em células separadas, números sem milhar
+    const lin = (rot,v,row,k) => cel(rot,row,'2 / 4','r '+k) + cel(String(v.peso),row,4,'r '+k) + cel(String(v.cx),row,5,'r '+k) + cel('R$',row,6,k) + cel(num(v.total,2),row,7,'r '+k) + cel(v.n,row,8,'c '+k);
     g += cel('PESO',1,4,'h')+cel('UNIT.',1,5,'h')+cel('TOTAL',1,'6 / 8','h')+cel('pedidos',1,8,'h');
-    const raw = v => ({peso:String(v.peso), cx:String(v.cx), total:v.total, n:v.n});
-    g += lin('A entregar:',raw(A),2,brc) + lin('Entregue:',raw(E),3,'background:#ff0;color:#f00');
-    const k = 'background:#ff0;color:#000';
-    g += cel('TOTAL GERAL.......',4,'1 / 3','',k) + cel(num(G.cx),4,3,'r',k) + cel(num(G.peso),4,4,'r',k) + cel('',4,5,'',k) + cel('R$',4,6,'',k) + cel(num(G.total,2),4,7,'r',k);
-  } else {
+    g += lin('A entregar:',A,2,'') + lin('Entregue:',E,3,'y');
+    g += cel('TOTAL GERAL.......',4,'1 / 3','yk') + cel(num(G.cx),4,3,'r yk') + cel(num(G.peso),4,4,'r yk') + cel('',4,5,'yk') + cel('R$',4,6,'yk') + cel(num(G.total,2),4,7,'r yk');
+  } else if (c.tema!=='cartoes') {                // corrigido: R$ e valor na mesma célula, bordas sem duplicar, rótulos alinhados
+    const val = t => `<span>R$</span><span>${num(t,2)}</span>`;
+    const lin = (rot,v,row,k) => cel(rot,row,'2 / 4','r '+k) + cel(num(v.peso),row,4,'r '+k) + cel(num(v.cx),row,5,'r '+k) + cel(val(v.total),row,'6 / 8','rs '+k) + cel(v.n,row,8,'c '+k);
     g += cel('PESO (kg)',1,4,'h')+cel('CAIXAS',1,5,'h')+cel('TOTAL',1,'6 / 8','h')+cel('PEDIDOS',1,8,'h');
-    const f = v => ({peso:num(v.peso), cx:num(v.cx), total:v.total, n:v.n});
-    g += lin('A entregar:',f(A),2,brc) + lin('Entregue:',f(E),3,yel);
-    const k = 'background:#ff0;color:#000';
-    g += cel('TOTAL GERAL',4,'1 / 4','',k) + cel(num(G.peso),4,4,'r',k) + cel(num(G.cx),4,5,'r',k) + cel('R$',4,6,'',k) + cel(num(G.total,2),4,7,'r',k) + cel(G.n,4,8,'c',k);
+    g += lin('A entregar:',A,2,'') + lin('Entregue:',E,3,'y') + lin('TOTAL GERAL:',G,4,'yk');
   }
-  const grid = `<div class="resumo" style="grid-template-columns:${cols};grid-template-rows:repeat(4,${m.rs}px);width:67.8%;height:${m.rsmH-4}px">${g}</div>`;
+  let grid = c.tema==='cartoes' && c.fmt
+    ? `<div class="cards" style="height:${m.rsmH-4}px">
+        <div class="card"><span class="k">A ENTREGAR</span><span class="big">R$ ${num(A.total,2)}</span><span class="s">${num(A.peso)} kg · ${num(A.cx)} caixas · ${A.n} pedidos</span></div>
+        <div class="card y"><span class="k">ENTREGUE</span><span class="big">R$ ${num(E.total,2)}</span><span class="s">${num(E.peso)} kg · ${num(E.cx)} caixas · ${E.n} pedidos</span></div>
+        <div class="card g"><span class="k">TOTAL GERAL</span><span class="big">R$ ${num(G.total,2)}</span><span class="s">${num(G.peso)} kg · ${num(G.cx)} caixas · ${G.n} pedidos</span></div></div>`
+    : `<div class="resumo${c.fmt?' fix':''}" style="grid-template-columns:${cols};grid-template-rows:repeat(4,${m.rs}px);width:${c.fmt?'74%':'67.8%'};height:${m.rsmH-4}px">${g}</div>`;
   let box = '';
   if (c.prox) {
     const pend = DADOS.filter(x=>!x.ok);
@@ -246,18 +279,20 @@ function celulas(c, x, i, m){
   const cli = c.padr ? fixTxt(x.cli) : x.cli, prod = c.padr ? fixTxt(x.prod) : x.prod;
   const un = (c.fmt || x.u2) ? num(x.un,2) : String(x.un).replace('.',',');
   const ref = dm(c.ref);
-  let classe = '', tit = x.ent;
+  let classe = '';
   if (c.selos && !x.ok) {
     if (x.ent==='LIBERADO') classe = 'lib';
     else { const d = dm(x.ent.slice(0,5)) - ref; classe = d<0 ? 'atr' : d<=2 ? 'logo' : ''; }
   }
   const box = Math.round(m.rh*(c.grande?.86:.7));
-  const pre = c.padr ? '' : ' pre';
+  const pre = c.padr ? '' : 'pre';
+  const D = c.fmt ? 'c' : 'r';                       // data, pedido, N.F. e entrega: centralizados no corrigido
+  const entC = c.fmt ? 'c' : (x.ent==='LIBERADO' ? '' : 'r');
   const chk = `<i class="chk${x.ok?' on':''}" style="width:${box}px;height:${box}px"></i>`;
   const cls = (x.ok ? 'ok' : (c.zebra && i%2 ? 'zb' : '')) + (x.ok && c.escuro ? ' escuro' : '');
-  return `<tr class="${cls}"><td class="r">${x.dp}</td><td class="${pre.trim()}">${cli}</td><td class="r">${x.ped}</td><td class="r">${x.nf}</td>
-    <td class="${x.ent==='LIBERADO'?'':'r'} ${classe}">${x.ent}</td><td class="r">${num(x.cx)}</td><td class="r">${num(x.peso)}</td>
-    <td class="r">${un}</td><td class="rs">R$<span>${num(x.total,2)}</span></td><td class="${pre.trim()}">${prod}</td>
+  return `<tr class="${cls}"><td class="${D}">${x.dp}</td><td class="${pre}" title="${cli}">${cli}</td><td class="${D}">${x.ped}</td><td class="${D}">${x.nf}</td>
+    <td class="${entC} ${classe}">${x.ent}</td><td class="r">${num(x.cx)}</td><td class="r">${num(x.peso)}</td>
+    <td class="r">${un}</td><td class="rs">R$<span>${num(x.total,2)}</span></td><td class="${pre}" title="${prod}">${prod}</td>
     <td class="c" style="line-height:1">${chk}</td>${c.obs?'<td></td>':''}</tr>`;
 }
 function vazia(c,m){ const box=Math.round(m.rh*(c.grande?.86:.7)); return `<tr>${'<td></td>'.repeat(10)}<td class="c" style="line-height:1"><i class="chk" style="width:${box}px;height:${box}px"></i></td>${c.obs?'<td></td>':''}</tr>`; }
@@ -265,14 +300,15 @@ function vazia(c,m){ const box=Math.round(m.rh*(c.grande?.86:.7)); return `<tr>$
 function colgroup(c){
   const w = [105,256,72,52,122,64,88,84,170,273,86]; const tot = w.reduce((a,b)=>a+b,0);
   let p = w.map(v=>v/tot*100);
-  if (c.obs) p = [7.6,19,5.8,3.8,8.2,4.6,5.4,5,9.4,18,5.4,6.8];
+  if (c.fmt) p = [8.2,21.5,5.6,3.6,8.2,4.6,5.2,5,10.4,21.5,6];                 // larguras do corrigido: nada cortado
+  if (c.obs) p = [8,18,5.4,3.6,8,4.4,5,4.8,10,17,6.4,9.4];
   return '<colgroup>'+p.map(v=>`<col style="width:${v}%">`).join('')+'</colgroup>';
 }
 function thead(c){
-  const H = c.fmt || c.padr ? ['DATA','CLIENTE','PEDIDO','N.F.',c.padr?'ENTREGA':'EMTREGAS',c.fmt?'CAIXAS':'CAIXA',c.fmt?'PESO (kg)':'PESO',c.fmt?'R$/KG':'UNIT.','TOTAL','PRODUTOS',c.fmt?'ENTREGUE':'entregue']
-                                 : ['DATA','','PEDIDO','N.F.','EMTREGAS','CAIXA','PESO','UNIT.','TOTAL','PRODUTOS','entregue'];
-  if (c.obs) H.push('OBS.');
-  return '<thead><tr>'+H.map(h=>`<th>${h}</th>`).join('')+'</tr></thead>';
+  if (!c.fmt && !c.padr) return '<thead><tr>'+['DATA','','PEDIDO','N.F.','EMTREGAS','CAIXA','PESO','UNIT.','TOTAL','PRODUTOS','entregue'].map(h=>`<th>${h}</th>`).join('')+(c.obs?'<th>OBS.</th>':'')+'</tr></thead>';
+  const H = [['DATA',''],['CLIENTE','l'],['PEDIDO',''],['N.F.',''],[c.padr?'ENTREGA':'EMTREGAS',''],[c.fmt?'CAIXAS':'CAIXA','rr'],[c.fmt?'PESO (kg)':'PESO','rr'],[c.fmt?'R$/KG':'UNIT.','rr'],['TOTAL',''],['PRODUTOS','l'],[c.fmt?'ENTREGUE':'entregue','']];
+  if (c.obs) H.push(['OBS.','l']);
+  return '<thead><tr>'+H.map(([h,k])=>`<th class="${k}">${h}</th>`).join('')+'</tr></thead>';
 }
 function titulo(c){ return c.padr ? 'PEDIDOS - NOVEMBRO 2026 - PENDENTES DE ENTREGA' : 'PEDIDOS -  N0VEMBRO    2026-  PENDENTES ENTREGAS'; }
 
@@ -292,20 +328,25 @@ function folhas(c){
     if (n===0) h += `<div class="band" style="height:${m.tb}px;font-size:${Math.round(c.fs*1.45)}px">${titulo(c)}</div>` + resumoHTML(c,m);
     else if (c.cab) h += `<div class="band slim" style="height:${m.tbSlim}px;font-size:${Math.round(c.fs*.95)}px;margin-bottom:6px">PEDIDOS - NOVEMBRO 2026 · continuação</div>`;
     const mostraCab = n===0 || c.cab;
-    h += `<table class="t" style="margin-top:${n===0?'0':'0'}">${colgroup(c)}${mostraCab?thead(c):''}<tbody>${pg.map(o=>o.v?vazia(c,m):celulas(c,o.x,o.i,m)).join('')}</tbody></table>`;
+    h += `<div class="tw"><table class="t${c.fmt?' al':''}">${colgroup(c)}${mostraCab?thead(c):''}<tbody>${pg.map(o=>o.v?vazia(c,m):celulas(c,o.x,o.i,m)).join('')}</tbody></table></div>`;
     if (c.rodape) h += `<div class="rod"><span>Laticínio Quatrelati · impresso em 12/12/2026${c.selos?` · LIBERADO = pronto para sair · vermelho = entrega vencida em ${c.ref}/2026 · amarelo-claro = vence em até 2 dias`:''}</span><span>Folha ${n+1} de ${N}</span></div>`;
-    return `<div class="sheet" style="--fs:${c.fs}px;--rh:${m.rh}px;--th:${m.th}px">${h}</div>`;
-  }).join('');
+    return `<div class="sheet t-${c.tema}" style="--fs:${c.fs}px;--rh:${m.rh}px;--th:${m.th}px">${h}</div>`;
+  });
 }
 
+const TEMAS = { classica:'1 · Planilha clássica (corrigida)', fio:'2 · Fio fino', suave:'3 · Zebra suave', cartoes:'4 · Cartões de totais', contraste:'5 · Alto contraste' };
 function render(){
-  const orig = ORIG;
   let h = '';
-  if (S.cmp) h += `<div class="cmp tag">ORIGINAL (PDF)</div><div class="cmp" style="display:contents">${folhas(orig)}</div><div class="tag">COM AS MELHORIAS ESCOLHIDAS</div>`;
-  h += folhas(S);
+  const tag = t => `<div class="${t.startsWith('ORIG')?'cmp ':''}tag">${t}</div>`;
+  if (S.estilos) {
+    Object.keys(TEMAS).forEach(k=>{ const f = folhas({...S, tema:k}); h += tag('ESTILO '+TEMAS[k]) + f[0]; });
+  } else {
+    if (S.cmp) h += tag('ORIGINAL (PDF)') + folhas(ORIG).join('') + tag('COM AS MELHORIAS ESCOLHIDAS');
+    h += folhas(S).join('');
+  }
   $('stack').innerHTML = h;
-  const n = (S.cmp?folhas(S):h).split('class="sheet"').length-1;
-  $('rot').textContent = 'A4 paisagem · 297 × 210 mm · '+DADOS.length+' pedidos · '+n+' folha(s) com estas escolhas';
+  const n = folhas(S).length;
+  $('rot').textContent = 'A4 paisagem · 297 × 210 mm · '+DADOS.length+' pedidos · '+(S.estilos?'mostrando a folha 1 de cada estilo':n+' folha(s) com estas escolhas');
 }
 
 function prompt(){
@@ -326,20 +367,21 @@ function prompt(){
   if (S.ordem==='entrega') p.push('Ordenar por data de entrega, com os LIBERADOS primeiro e os entregues no fim.');
   if (S.fs!==ORIG.fs) p.push(`Letra de ${S.fs}px${S.fs>=18?' (grande, para leitura fácil)':''}.`);
   if (S.lh>0) p.push(`${S.lh}px de folga acima e abaixo de cada linha.`);
+  if (S.tema!=='classica') p.push({fio:'Estilo "fio fino": só linhas horizontais cinza-azuladas, filete amarelo sob o título e o cabeçalho, amarelo mais suave nas entregues.',suave:'Estilo "zebra suave": cantos arredondados, listras azul-gelo, grade clara e uma barra âmbar à esquerda das linhas entregues.',cartoes:'Estilo "cartões": os totais viram três cartões (A entregar, Entregue em amarelo, Total geral em azul) com o valor em destaque, e a tabela segue o estilo suave.',contraste:'Estilo "alto contraste": grade preta mais grossa, números em negrito, amarelo forte e cabeçalho azul mais escuro, para leitura fácil.'}[S.tema]);
   p.push(`Terminar com ${S.bl} linhas em branco. Reaproveitar os dados da tela de Pedidos e a API existente, sem mudar o banco; paginar de modo que a impressão tenha a mesma quebra de folha da pré-visualização.`);
   return p.join(' ');
 }
 
 function sync(){
-  ['padr','fmt','escuro','selos','prox','cab','rodape','obs','zebra','grande','cmp'].forEach(k=>$(k).checked=!!S[k]);
+  ['padr','fmt','escuro','selos','prox','cab','rodape','obs','zebra','grande','cmp','estilos'].forEach(k=>$(k).checked=!!S[k]); $('tema').value=S.tema;
   $('ordem').value=S.ordem; $('ref').value=S.ref; $('fs').value=S.fs; $('lh').value=S.lh; $('bl').value=S.bl;
   $('fsv').textContent=S.fs+' px'; $('lhv').textContent=S.lh+' px'; $('blv').textContent=S.bl;
 }
 function update(){ render(); $('prompt').textContent = prompt(); }
-['padr','fmt','escuro','selos','prox','cab','rodape','obs','zebra','grande','cmp'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked; update();});
-['ordem','ref'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.value; update();});
+['padr','fmt','escuro','selos','prox','cab','rodape','obs','zebra','grande','cmp','estilos'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked; update();});
+['ordem','ref','tema'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.value; update();});
 ['fs','lh','bl'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value; sync(); update();});
-Object.keys(PRESETS).forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{S={...PRESETS[n],cmp:S.cmp}; sync(); update();}; $('presets').appendChild(b); });
+Object.keys(PRESETS).forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{S={...PRESETS[n],cmp:S.cmp,estilos:S.estilos}; sync(); update();}; $('presets').appendChild(b); });
 $('imprimir').onclick=()=>window.print();
 $('copiar').onclick=async e=>{ await navigator.clipboard.writeText($('prompt').textContent); e.target.textContent='Copiado!'; setTimeout(()=>e.target.textContent='Copiar',1200); };
 sync(); update();

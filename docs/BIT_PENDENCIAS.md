@@ -38,6 +38,42 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [ ] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
+      Pedido do Daniel em 12/12/2026. A fábrica costuma atrasar a produção, e os vendedores precisam
+      acompanhar quando ela de fato liberou o pedido para entrega. Hoje isso é anotado à mão na planilha,
+      escrevendo LIBERADO no lugar da data. No ERP vira campo próprio: a data de entrega combinada
+      continua guardada, e a lista e a folha mostram LIBERADO centralizado enquanto o pedido estiver
+      liberado e não entregue. Admin e vendedor marcam e desmarcam; visualizador só vê.
+      Em uma frase: o vendedor marca no ERP que a fábrica liberou o pedido, sem perder a data de entrega combinada.
+      Decisão pedida: Só executar; as escolhas (data preservada, quem marca) já foram feitas.
+      Se nada for feito: a liberação segue só na planilha de papel e os vendedores não enxergam no sistema quando a fábrica liberou.
+      O que muda: coluna `liberado_em` em `pedidos` (migração 011), rota de marcar e desmarcar com registro no log de atividades, botão e selo na tela de Pedidos; pedidos existentes ficam como não liberados.
+      Feito quando: admin e vendedor marcam e desmarcam um pedido pendente, o visualizador recebe 403, cada marcação aparece no log com quem e quando, o selo LIBERADO aparece centralizado na lista, e há teste automatizado das rotas; `npm run lint` e `npm run build` passam.
+      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
+      Perguntas abertas: nenhuma.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
+      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
+      **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
+- [ ] **10 · Lista e impressão de pedidos no padrão da planilha, estilo "zebra suave"**
+      Pedido do Daniel em 12/12/2026: quem opera o sistema é o pai dele, com pouca familiaridade com
+      computador, e a folha impressa tem de seguir a planilha de papel "Vendas e Entregas". Playground
+      aprovado: `docs/playground-impressao-pedidos.html`, estilo "zebra suave" (A4 paisagem, Calibri, faixa
+      azul-marinho com título em Cambria, quadro de totais com A entregar, Entregue e Total geral, quadro
+      "Próximas entregas", linha amarela para entregue com barra âmbar, atrasadas em vermelho, LIBERADO em
+      verde e centralizado, cabeçalho repetido, rodapé com "Folha n de N"). A lista da tela de Pedidos
+      fica parecida com essa folha. Depende do campo "liberado" da pendência 9.
+      Em uma frase: a lista de Pedidos e o botão Imprimir passam a produzir a folha da planilha, com LIBERADO, totais e entregas atrasadas à vista.
+      Decisão pedida: Só executar; o visual já foi escolhido no playground.
+      Se nada for feito: a impressão segue fora do padrão que o operador conhece e sem destaque de atraso ou liberação.
+      O que muda: `frontend/app/(dashboard)/pedidos/` (lista e impressão); dados e API de listagem intactos, fora o campo da pendência 9; versão MINOR nova nos três arquivos.
+      Feito quando: o botão Imprimir gera A4 paisagem com a mesma quebra de folha da pré-visualização, conferida por captura em claro e escuro e por PDF gerado; a lista da tela mostra a mesma ordem, cores e LIBERADO; `npm run lint` e `npm run build` passam.
+      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
+      Perguntas abertas: o pedido 261188 aparece duas vezes na planilha (1º e 2º pedido da Entreminas Dallora), mas `numero_pedido` é único no banco; a numeração real precisa de decisão do Daniel.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12**
+      **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**
+      **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
 - [-] **8 · Botão "Relatar problema" no ERP (contrato /relatos do bit-pendencias-agente)**
       Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026: botão como o do servertools. Contrato em
       `/Users/dcambria/bit-apps/bit-servertools/docs/superpowers/specs/2026-10-07-relatos-painel-design.md` (seção

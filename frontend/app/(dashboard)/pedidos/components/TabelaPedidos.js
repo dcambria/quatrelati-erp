@@ -23,7 +23,7 @@ import {
 import DataTable, { StatusBadge } from '../../../components/ui/DataTable';
 import Gravatar from '../../../components/ui/Gravatar';
 import IconeProduto from './IconeProduto';
-import { formatCurrency, formatNumber, formatDate, isAtrasado, estadoEntrega, diaISO } from '../utils';
+import { formatCurrency, formatNumber, formatDate, isAtrasado, estadoEntrega, filtrarPedidos, chaveEntrega } from '../utils';
 
 // Status do pedido: rótulo e tom do selo
 function statusDoPedido(pedido, isOrcamento) {
@@ -67,18 +67,7 @@ export default function TabelaPedidos({
   const textos = TEXTO_POR_ABA[aba];
 
   // Filtra pela busca (a ordenação é do DataTable)
-  const pedidosFiltrados = pedidos.filter((pedido) => {
-    if (!passaFiltroRapido(pedido, filtroRapido)) return false;
-    if (!busca || !busca.trim()) return true;
-    const termo = busca.toLowerCase();
-    return (
-      pedido.numero_pedido?.toLowerCase().includes(termo) ||
-      pedido.cliente_nome?.toLowerCase().includes(termo) ||
-      pedido.produto_nome?.toLowerCase().includes(termo) ||
-      pedido.vendedor_nome?.toLowerCase().includes(termo) ||
-      pedido.nf?.toLowerCase().includes(termo)
-    );
-  });
+  const pedidosFiltrados = filtrarPedidos(pedidos, busca, filtroRapido);
 
   const numero = (v) => parseFloat(v) || 0;
   const data = (v) => (v ? new Date(v) : new Date(0));
@@ -389,30 +378,8 @@ export default function TabelaPedidos({
   );
 }
 
-// Filtro rápido da lista: Todos · A liberar · Liberados · Atrasados · Entregues
-export function passaFiltroRapido(pedido, filtro) {
-  switch (filtro) {
-    case 'aliberar':
-      return !pedido.entregue && !pedido.liberado_em;
-    case 'liberados':
-      return !pedido.entregue && !!pedido.liberado_em;
-    case 'atrasados':
-      return estadoEntrega(pedido) === 'atrasado';
-    case 'entregues':
-      return !!pedido.entregue;
-    default:
-      return true;
-  }
-}
-
-// Ordem da coluna Entrega: liberados primeiro, depois pela data combinada, entregues no fim
-function ordemEntrega(p) {
-  const dia = diaISO(p.data_entrega);
-  const t = dia ? Date.parse(dia) : 9e12;
-  if (p.entregue) return 1e15 + t;
-  if (p.liberado_em) return -1e15 + t;
-  return t;
-}
+// Ordem da coluna Entrega (liberados primeiro, entregues no fim)
+const ordemEntrega = chaveEntrega;
 
 // Fundo da linha: entregue em ouro com barra à esquerda; as demais, listras azul-gelo
 function classeDaLinha(p, indice) {

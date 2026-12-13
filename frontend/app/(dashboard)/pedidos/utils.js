@@ -56,6 +56,47 @@ export const estadoEntrega = (pedido, hoje = new Date()) => {
   return 'normal';
 };
 
+// Filtro rápido da lista: Todos · A liberar · Liberados · Atrasados · Entregues
+export function passaFiltroRapido(pedido, filtro) {
+  switch (filtro) {
+    case 'aliberar':
+      return !pedido.entregue && !pedido.liberado_em;
+    case 'liberados':
+      return !pedido.entregue && !!pedido.liberado_em;
+    case 'atrasados':
+      return estadoEntrega(pedido) === 'atrasado';
+    case 'entregues':
+      return !!pedido.entregue;
+    default:
+      return true;
+  }
+}
+
+// Busca de texto e filtro rápido: a mesma regra serve à tabela e à impressão
+export function filtrarPedidos(pedidos, busca, filtro = 'todos') {
+  const termo = busca && busca.trim() ? busca.toLowerCase() : '';
+  return pedidos.filter((p) => {
+    if (!passaFiltroRapido(p, filtro)) return false;
+    if (!termo) return true;
+    return (
+      p.numero_pedido?.toLowerCase().includes(termo) ||
+      p.cliente_nome?.toLowerCase().includes(termo) ||
+      p.produto_nome?.toLowerCase().includes(termo) ||
+      p.vendedor_nome?.toLowerCase().includes(termo) ||
+      p.nf?.toLowerCase().includes(termo)
+    );
+  });
+}
+
+// Ordem da entrega: liberados primeiro, depois pela data combinada, entregues no fim
+export function chaveEntrega(p) {
+  const dia = diaISO(p.data_entrega);
+  const t = dia ? Date.parse(dia) : 9e12;
+  if (p.entregue) return 1e15 + t;
+  if (p.liberado_em) return -1e15 + t;
+  return t;
+}
+
 // Calcula total do pedido baseado nos itens
 export const calcularTotalPedido = (itens, produtos) => {
   return itens.reduce((total, item) => {

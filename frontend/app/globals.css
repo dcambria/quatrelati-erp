@@ -541,3 +541,88 @@
 .animate-fade-in {
   animation: fade-in 0.3s ease-out forwards;
 }
+
+/* =====================================================
+   Folha de impressão dos pedidos (A4 paisagem, estilo "zebra suave")
+   Só aparece ao imprimir; na tela fica escondida.
+   ===================================================== */
+.folha-impressao { display: none; }
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 9mm 9mm 13mm;
+    @bottom-right {
+      content: "Folha " counter(page) " de " counter(pages);
+      font: 9pt Calibri, Carlito, Arial, sans-serif;
+      color: #444;
+    }
+  }
+  html, body { background: #fff !important; }
+  body > *:not(.folha-impressao) { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .folha-impressao {
+    display: block;
+    color: #000;
+    font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
+    font-size: 10.5pt;
+  }
+  .folha-faixa {
+    background: #1F4E79; color: #fff; text-align: center; font-family: Cambria, "Times New Roman", serif;
+    font-weight: 700; font-size: 17pt; padding: 3mm 0; border-radius: 2mm; letter-spacing: .01em;
+  }
+  .folha-topo { display: flex; gap: 6mm; align-items: stretch; margin: 3mm 0 3mm; break-inside: avoid; }
+  .folha-prox {
+    width: 24%; border: 1.5px solid #1F4E79; border-radius: 2mm; background: #f3f8fc;
+    padding: 0 2.5mm 1.5mm; font-size: 8.5pt; line-height: 1.25; overflow: hidden;
+  }
+  .folha-prox-t { background: #1F4E79; color: #fff; font-weight: 700; letter-spacing: .05em; margin: 0 -2.5mm 1mm; padding: .8mm 2.5mm; }
+  .folha-prox-l { display: flex; justify-content: space-between; gap: 2mm; }
+  .folha-verm { color: #b00000; font-weight: 700; }
+  .folha-verde { color: #0a6a2e; font-weight: 700; }
+
+  .folha-totais { margin-left: auto; width: 70%; border-collapse: collapse; font-weight: 700; }
+  .folha-totais th, .folha-totais td { border: 1px solid #c3cfdb; padding: .8mm 2.2mm; text-align: right; white-space: nowrap; }
+  .folha-totais thead th { background: #1F4E79; color: #fff; text-align: center; font-size: 8pt; border-color: #fff; }
+  .folha-totais tbody th { text-align: right; background: #fff; }
+  .folha-totais .folha-ouro th, .folha-totais .folha-ouro td { background: #fff1a6; color: #9c1a00; }
+  .folha-totais .folha-geral th, .folha-totais .folha-geral td { background: #1F4E79; color: #fff; border-color: #1F4E79; }
+  .folha-moeda { display: flex; justify-content: space-between; gap: 2mm; }
+  .folha-totais .folha-moeda { display: table-cell; }
+  .folha-totais .folha-moeda span:first-child { float: left; }
+  .folha-c { text-align: center !important; }
+
+  .folha-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.5px solid #1F4E79; font-size: 9.5pt; }
+  .folha-tabela thead { display: table-header-group; }
+  .folha-tabela tr { break-inside: avoid; }
+  .folha-tabela th { background: #1F4E79; color: #fff; font-size: 7.5pt; letter-spacing: .03em; padding: 1.1mm 1mm; border: 1px solid #fff; white-space: nowrap; }
+  .folha-tabela td { border: 1px solid #d5dfe9; padding: .55mm 1.4mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .folha-tabela .folha-l { text-align: left; }
+  .folha-tabela .folha-r { text-align: right; }
+  .folha-tabela td.folha-r { text-align: right; }
+  .folha-tabela td.folha-c, .folha-tabela th:not(.folha-l):not(.folha-r) { text-align: center; }
+  .folha-tabela td.folha-moeda { display: table-cell; text-align: right; }
+  .folha-tabela td.folha-moeda span:first-child { float: left; }
+  .folha-cli { font-weight: 600; }
+  .folha-prod { color: #333; }
+  .folha-zebra td { background: #f2f7fb; }
+  .folha-entregue td { background: #fff1a6; color: #9c1a00; }
+  .folha-entregue td:first-child { box-shadow: inset 1.6mm 0 0 #f5a800; }
+  .folha-ent-liberado { color: #0a6a2e; font-weight: 700; letter-spacing: .03em; }
+  .folha-ent-atrasado { background: #ffc9c9 !important; color: #b00000; font-weight: 700; }
+  .folha-ent-logo { background: #fff3b0 !important; font-weight: 700; }
+  .folha-ent-entregue { color: #9c1a00; }
+
+  .folha-chk { display: inline-block; width: 3.6mm; height: 3.6mm; border: .35mm solid #222; border-radius: .6mm; background: #fff; position: relative; vertical-align: middle; }
+  .folha-chk.on { border-color: #e00; }
+  .folha-chk.on::after { content: ""; position: absolute; left: 30%; top: 2%; width: 28%; height: 60%; border: solid #e00; border-width: 0 .45mm .45mm 0; transform: rotate(45deg); }
+
+  .folha-legenda { display: flex; flex-wrap: wrap; gap: 2mm 6mm; margin-top: 2.5mm; font-size: 8pt; color: #444; break-inside: avoid; }
+  .folha-legenda .folha-data { margin-left: auto; }
+  .folha-sel { display: inline-block; padding: 0 1.6mm; border-radius: 1mm; font-weight: 700; margin-right: 1mm; }
+  .folha-sel-lib { background: #dcfce7; color: #0a6a2e; }
+  .folha-sel-atr { background: #ffc9c9; color: #b00000; }
+  .folha-sel-logo { background: #fff3b0; color: #000; }
+  .folha-sel-ent { background: #fff1a6; color: #9c1a00; box-shadow: inset 1.2mm 0 0 #f5a800; padding-left: 2.6mm; }
+}

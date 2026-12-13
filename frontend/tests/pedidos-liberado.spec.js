@@ -19,7 +19,10 @@ const base = (id, cliente, dias, extra = {}) => ({
   data_entrega: iso(dias), entregue: false, liberado_em: null, itens: [], ...extra,
 });
 
-const criarPedidos = () => [
+const criarPedidos = () => [...fixos(), ...extras()];
+const extras = () => Array.from({ length: Number(process.env.PEDIDOS_EXTRAS || 0) }, (_, i) =>
+  base(100 + i, `Cliente Extra ${String(i + 1).padStart(2, '0')}`, (i % 15) - 2, i % 7 === 0 ? { liberado_em: '2026-12-10T12:00:00.000Z' } : {}));
+const fixos = () => [
   base(1, 'Cliente Atrasado', -3),
   base(2, 'Cliente Quase', 1),
   base(3, 'Cliente Folgado', 10),
@@ -170,6 +173,47 @@ test.describe('Pedidos: liberado pela fábrica (vendedor)', () => {
     expect(faixa.h).toBeLessThan(60);          // uma linha só
     expect(faixa.rola).toBe(true);             // rola na horizontal em vez de quebrar
     await page.screenshot({ path: 'test-results/pedidos-liberado-celular.png', fullPage: false });
+  });
+});
+
+test.describe('Pedidos: impressão A4 paisagem', () => {
+  test('Imprimir abre a folha do estilo zebra suave e só ela aparece no modo de impressão', async ({ page }) => {
+    await simularApi(page);
+    await page.addInitScript(() => { window.print = () => { window.__imprimiu = (window.__imprimiu || 0) + 1; }; });
+    await page.goto('/pedidos');
+    await page.getByRole('button', { name: 'Imprimir a lista de pedidos' }).click();
+    await expect.poll(() => page.evaluate(() => window.__imprimiu || 0)).toBe(1);
+
+    // na tela a folha fica escondida
+    await expect(page.locator('.folha-impressao')).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.folha-impressao')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Filtros rápidos' })).toBeHidden();
+    await expect(page.locator('.folha-faixa')).toContainText(/PEDIDOS - .* \d{4} - POR ORDEM DE ENTREGA/);
+
+    const folha = page.locator('.folha-impressao');
+    await expect(folha.locator('.folha-tabela tbody tr')).toHaveCount(Number(process.env.PEDIDOS_EXTRAS || 0) + 5);
+    await expect(folha.locator('.folha-ent-liberado').first()).toHaveText('LIBERADO');
+    await expect(folha.locator('.folha-ent-atrasado').first()).toBeVisible();
+    await expect(folha.locator('tr.folha-entregue')).toHaveCount(1);
+    // liberados primeiro, entregue por último
+    const clientes = await folha.locator('.folha-cli').allInnerTexts();
+    await expect(folha.locator('.folha-tabela tbody tr').first().locator('td').nth(4)).toHaveText('LIBERADO');
+    expect(clientes[clientes.length - 1]).toBe('Cliente Entregue');
+    await expect(folha.locator('.folha-totais')).toContainText('TOTAL GERAL');
+
+    if (process.env.PDF_SAIDA) await page.pdf({ path: process.env.PDF_SAIDA, preferCSSPageSize: true, printBackground: true });
+  });
+
+  test('a impressão respeita o filtro rápido e a busca da tela', async ({ page }) => {
+    await simularApi(page);
+    await page.addInitScript(() => { window.print = () => {}; });
+    await page.goto('/pedidos');
+    await page.getByRole('button', { name: /^Liberados/ }).click();
+    await page.getByRole('button', { name: 'Imprimir a lista de pedidos' }).click();
+    await expect(page.locator('.folha-faixa')).toContainText('LIBERADOS PELA FÁBRICA');
+    const liberados = 1 + Math.ceil(Number(process.env.PEDIDOS_EXTRAS || 0) / 7);
+    await expect(page.locator('.folha-tabela tbody tr')).toHaveCount(liberados);
   });
 });
 

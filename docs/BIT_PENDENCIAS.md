@@ -72,7 +72,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
       Perguntas abertas: nenhuma. Decisão do Daniel em 12/12/2026: os dados da planilha não são migrados, o sistema começa do zero; o playground usa dados de exemplo só para o visual.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12**
+      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12 · Depende de: 17tr6jhhm5y**
       **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhm5z>

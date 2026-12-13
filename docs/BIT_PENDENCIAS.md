@@ -55,6 +55,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhhm5y>
 - [ ] **10 · Lista e impressão de pedidos no padrão da planilha, estilo "zebra suave"**
       Pedido do Daniel em 12/12/2026: quem opera o sistema é o pai dele, com pouca familiaridade com
       computador, e a folha impressa tem de seguir a planilha de papel "Vendas e Entregas". Playground
@@ -69,11 +70,12 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       O que muda: `frontend/app/(dashboard)/pedidos/` (lista e impressão); dados e API de listagem intactos, fora o campo da pendência 9; versão MINOR nova nos três arquivos.
       Feito quando: o botão Imprimir gera A4 paisagem com a mesma quebra de folha da pré-visualização, conferida por captura em claro e escuro e por PDF gerado; a lista da tela mostra a mesma ordem, cores e LIBERADO; `npm run lint` e `npm run build` passam.
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
-      Perguntas abertas: o pedido 261188 aparece duas vezes na planilha (1º e 2º pedido da Entreminas Dallora), mas `numero_pedido` é único no banco; a numeração real precisa de decisão do Daniel.
+      Perguntas abertas: nenhuma. Decisão do Daniel em 12/12/2026: os dados da planilha não são migrados, o sistema começa do zero; o playground usa dados de exemplo só para o visual.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12**
       **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhhm5z>
 - [-] **8 · Botão "Relatar problema" no ERP (contrato /relatos do bit-pendencias-agente)**
       Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026: botão como o do servertools. Contrato em
       `/Users/dcambria/bit-apps/bit-servertools/docs/superpowers/specs/2026-10-07-relatos-painel-design.md` (seção

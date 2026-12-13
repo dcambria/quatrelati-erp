@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Playground · Impressão de pedidos no padrão da planilha</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Playground gerado pela sessão "quatrelati-erp" (Claude Code, repositório quatrelati-erp). Autoria: Daniel Cambría. -->
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2e333c; --txt:#e6e8ec; --mut:#9aa1ad; --acc:#D4A017; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif; }
+  .app { display:grid; grid-template-columns:300px 1fr; min-height:100vh; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:16px; overflow:auto; }
+  aside h1 { font-size:15px; margin:0 0 2px; }
+  aside .sub { color:var(--mut); font-size:12px; margin-bottom:14px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 12px; padding:10px 12px; }
+  legend { color:var(--acc); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:0 6px; }
+  label { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  label.col { flex-direction:column; align-items:stretch; gap:3px; }
+  label .v { color:var(--mut); font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  input[type=range], select { width:100%; }
+  select, button { background:#262a32; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:13px; }
+  button { cursor:pointer; } button:hover { border-color:var(--acc); }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; }
+  main { padding:18px; overflow:auto; }
+  .paper-wrap { overflow:auto; background:#3a3f48; padding:18px; border-radius:10px; }
+  .paper { background:#fff; width:1123px; margin:0 auto; padding:18px 18px 22px; color:#000; box-shadow:0 4px 24px #0008;
+           font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif; --fs:15px; font-size:var(--fs); }
+  .title { background:#2b7a8e; color:#fff; text-align:center; font-weight:700; letter-spacing:.02em;
+           font-size:calc(var(--fs) * 1.6); padding:8px 10px; margin-bottom:10px; }
+  .title span { font-family:"Cambria","Times New Roman",serif; }
+  .resumo { display:grid; grid-template-columns:auto repeat(4, 110px); width:max-content; margin:0 0 10px auto; border-collapse:collapse; font-size:var(--fs); }
+  .resumo div { border:1px solid #333; padding:2px 8px; text-align:right; }
+  .resumo .h { background:#2b7a8e; color:#fff; font-weight:700; text-align:center; font-size:calc(var(--fs) * .8); }
+  .resumo .lab { text-align:right; font-weight:700; border:0; }
+  .resumo .y { background:#ffd23f; color:#b3361a; font-weight:700; }
+  .resumo .g { font-weight:700; }
+  table.t { border-collapse:collapse; width:100%; font-size:var(--fs); table-layout:fixed; }
+  .t th { background:#2b7a8e; color:#fff; font-size:calc(var(--fs) * .82); padding:3px 4px; border:1px solid #1d5666; text-transform:uppercase; }
+  .t td { border:1px solid #444; padding:1px 5px; white-space:nowrap; overflow:hidden; text-overflow:clip; color:#b3361a; font-weight:700; }
+  .t tr.ok td { background:#ffd23f; }
+  .t tr.pend td { background:#fff; }
+  .t tr.pend.zebra td { background:#f4f4f4; }
+  .t td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .t td.c { text-align:center; }
+  .t td.rs { text-align:left; }
+  .t td.rs span { float:right; }
+  .t td.blank { color:transparent; }
+  .chk { display:inline-block; width:calc(var(--fs) * 1.05); height:calc(var(--fs) * 1.05); border:2px solid #222; border-radius:2px; vertical-align:middle; position:relative; background:#fff; }
+  .chk.on { background:#d9462b; border-color:#d9462b; }
+  .chk.on::after { content:""; position:absolute; left:28%; top:6%; width:30%; height:60%; border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg); }
+  .rodape { margin-top:8px; font-size:calc(var(--fs) * .75); color:#555; display:flex; justify-content:space-between; font-weight:400; }
+  .out { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .out h2 { margin:0 0 6px; font-size:13px; color:var(--acc); }
+  .out pre { white-space:pre-wrap; margin:0 0 8px; font:12.5px/1.5 ui-monospace,Menlo,monospace; color:#cfd3da; }
+  @page { size:A4 landscape; margin:8mm; }
+  @media print {
+    body { background:#fff; } .app { display:block; } aside, .out, .noprint { display:none !important; }
+    main { padding:0; } .paper-wrap { padding:0; background:none; } .paper { width:100%; box-shadow:none; padding:0; }
+    .t tr.ok td, .resumo .y, .title, .t th, .resumo .h { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Impressão de pedidos</h1>
+  <div class="sub">Reprodução da planilha do Excel · novembro/2026 · dados de exemplo</div>
+
+  <fieldset><legend>Modelos</legend>
+    <div class="presets" id="presets"></div>
+  </fieldset>
+
+  <fieldset><legend>O que imprimir</legend>
+    <label class="col">Pedidos
+      <select id="filtro">
+        <option value="todos">Todos do mês (como a planilha)</option>
+        <option value="pend">Só os pendentes</option>
+        <option value="ent">Só os entregues</option>
+      </select></label>
+    <label class="col">Ordem
+      <select id="ordem">
+        <option value="entrega">Por data de entrega</option>
+        <option value="pedido">Por número do pedido</option>
+        <option value="cliente">Por cliente</option>
+      </select></label>
+    <label><input type="checkbox" id="resumo" checked> Quadro de totais no topo</label>
+  </fieldset>
+
+  <fieldset><legend>Leitura fácil</legend>
+    <label class="col">Tamanho da letra <span class="v" id="fsv"></span>
+      <input type="range" id="fs" min="11" max="22" step="1"></label>
+    <label class="col">Altura da linha <span class="v" id="lhv"></span>
+      <input type="range" id="lh" min="0" max="12" step="1"></label>
+    <label><input type="checkbox" id="zebra"> Listras nos pendentes</label>
+    <label><input type="checkbox" id="grande"> Quadrinho de entregue maior</label>
+  </fieldset>
+
+  <fieldset><legend>Para anotar à mão</legend>
+    <label class="col">Linhas em branco no fim <span class="v" id="blv"></span>
+      <input type="range" id="bl" min="0" max="12" step="1"></label>
+    <label><input type="checkbox" id="rodape" checked> Rodapé com data e página</label>
+  </fieldset>
+
+  <button id="imprimir" style="width:100%">Imprimir esta folha de teste</button>
+</aside>
+
+<main>
+  <div class="paper-wrap"><div class="paper" id="paper"></div></div>
+  <div class="out">
+    <h2>Pedido para o Claude (atualiza sozinho)</h2>
+    <pre id="prompt"></pre>
+    <button id="copiar">Copiar</button>
+  </div>
+</main>
+</div>
+
+<script>
+// Dados de exemplo no formato da tabela `pedidos` + `clientes` + `produtos`.
+// r(dataPedido, cliente, pedido, nf, dataEntrega, caixas, kgPorCaixa, precoKg, produto, entregue)
+const r = (dp,cli,ped,nf,ent,cx,kg,un,prod,ok) => ({dp,cli,ped,nf,ent,cx,kg,un,prod,ok,peso:cx*kg,total:cx*kg*un});
+const DADOS = [
+  r('13/10','MR BEY - MBF 2º PEDIDO',261066,987,'03/11',300,5,23,'EXTRA S SAL CX 5 KG',1),
+  r('28/10','CARDAMONE',261077,988,'04/11',120,5,23,'EXTRA S SAL CX 5 KG',1),
+  r('03/11','VINHAIS CARRAPICUIBA',261186,989,'05/11',269,5,22.5,'EXTRA S SAL CX 5KG VINHAIS',1),
+  r('04/11','MONKEY COOKIE SOUZA&REQUE',261187,990,'05/11',20,5,23,'EXTRA S SAL CX 5 KG',1),
+  r('13/10','MR BEY - MBF 3º PEDIDO',261067,1007,'05/11',300,5,23,'EXTRA S SAL CX 5KG',1),
+  r('28/10','VINHAIS CARAPICUIBA',261074,1011,'06/11',600,5,22.5,'EXTRA S SAL CX 5KG VINHAIS',1),
+  r('28/10','VINHAIS JACOFER',261075,1010,'06/11',400,5,22.5,'EXTRA S SAL CX 5KG VINHAIS',1),
+  r('28/10','VINHAIS PAULINIA',261076,1009,'06/11',200,5,22.5,'EXTRA S SAL CX 5KG VINHAIS',1),
+  r('06/11','STOQ',261194,1001,'07/11',200,5,23,'EXTRA S SAL CX 5KG',1),
+  r('06/11','FERPEREZ',261196,998,'07/11',150,5,23,'EXTRA S SAL CX 5 KG',1),
+  r('06/11','JCA FOODS',261197,1006,'07/11',200,5,23,'EXTRA S SAL CX 5KG',1),
+  r('05/11','CARDAMONE',261192,1015,'08/11',100,5,23,'EXTRA S SAL CX 5KG',1),
+  r('06/11','KING FOOD',261195,1000,'08/11',150,5,23,'EXTRA S SAL CX 5 KG',1),
+  r('08/11','CANAA',261100,1017,'09/11',200,5,23,'EXTRA S SAL CX 5 KG',1),
+  r('08/11','FORTE ALIM',261101,1013,'10/11',100,5,23,'100 CX S SAL + 50 CX COM SAL',1),
+  r('08/11','INTERBRANDS FOODS',261102,1014,'10/11',10,5,23.5,'EXTRA S SAL CX 5 KG',1),
+  r('11/11','GVINAH',261103,1016,'11/11',180,5,24,'EXTRA S SAL CX 5KG',1),
+  r('05/11','ENTREMINAS DALLORA 1º PED',261188,1021,'12/11',600,5,23,'EXTRA S SAL QUATRELATI CX 5KG',1),
+  r('05/11','VINHAIS CARAPICUIBA',261189,1031,'13/11',600,5,23,'EXTRA S SAL CX 5KG VINHAIS',1),
+  r('06/11','GVINAH',261198,1027,'14/11',540,5,23,'EXTRA S SAL CX 5KG GVINAH',1),
+  r('05/11','VINHAIS JACOFER',261190,1025,'17/11',400,5,23,'EXTRA S SAL CX 5KG VINHAIS',1),
+  r('05/11','VINHAIS PAULINIA',261191,1026,'17/11',300,5,23,'EXTRA S SAL CX 5KG VINHAIS',1),
+  r('29/10','FORMAGGIO RECIFE 1ª ENTREGA',261082,1020,'18/11',120,5,23,'EXTRA S SAL CX 5KG',1),
+  r('20/10','MR BEY - 4º PEDIDO',261072,1033,'18/11',20,5,24,'EXTRA S SAL CX 5KG',1),
+  r('16/11','CARDAMONE',261106,1024,'18/11',300,5,23,'EXTRA S SAL CX 5K MONTI LATTARI',1),
+  r('17/11','MONKEY COOKIE SOUZA&REQUE',261107,1028,'19/11',200,5,24,'EXTRA S SAL CX 5 KG',1),
+  r('19/11','MR BEY',261113,1032,'23/11',200,5,24,'EXTRA S SAL CX 5KG',1),
+  r('11/11','CASTELAO',261104,1035,'25/11',200,5,24,'EXTRA S SAL CX 5KG CASTELAO',1),
+  r('29/10','GRUPO CARINO PED 1',261079,'','27/11',200,5,23,'EXTRA S SAL CX 5KG',1),
+  // pendentes
+  r('29/10','FORMAGGIO RECIFE 3ª ENTREGA',261083,'','27/11',900,5,23,'EXTRA S SAL CX 5KG MONTI LATARI',0),
+  r('08/11','RC DISTR',261199,1034,'26/11',200,5,23,'EXTRA S SAL CX 5KG',0),
+  r('05/11','ENTREMINAS DALLORA 2º PED',261188,'','27/11',600,5,23,'EXTRA S SAL CX 20 KG',0),
+  r('17/11','ENTREMINAS DALLORA 3º PED',261108,'','27/11',1200,5,23,'EXTRA S SAL CX 20 KG',0),
+  r('18/11','VINHAIS CARAPICUIBA',261110,'','30/11',600,5,23,'EXTRA S SAL CX 5KG VINHAIS',0),
+  r('18/11','VINHAIS JACOFER',261111,'','30/11',400,5,23,'EXTRA S SAL CX 5KG VINHAIS',0),
+  r('18/11','VINHAIS PAULINIA',261112,'','30/11',200,5,23,'EXTRA S SAL CX 5KG VINHAIS',0),
+  r('29/10','GRUPO CARINO PED 2',261080,'','15/12',200,5,23,'EXTRA S SAL CX 5KG',0),
+  r('17/11','FORMAGGIO 3º PEDIDO',261109,'','18/12',900,5,23,'EXTRA S SAL CX 5KG',0),
+  r('19/11','FRUTAP',261105,'','18/12',100,5,24,'EXTRA S SAL CX 5KG MONTI LATAR',0),
+  r('19/11','MR BEY 1º PEDIDO',261114,'','11/12',300,5,28,'EXTRA S SAL CX 5KG',0),
+  r('20/11','MR BEY 2º PEDIDO',261115,'','30/11',600,5,24,'EXTRA S SAL CX 20KG',0),
+  r('21/11','GVINAH 1º PEDIDO',261120,'','02/12',600,5,24,'EXTRA S SAL CX 20 KG',0),
+  r('21/11','GVINAH 2º PEDIDO',261116,'','11/12',540,5,24,'EXTRA S SAL CX 20 KG',0),
+  r('22/11','CARDAMONE',261117,'','03/12',360,5,24,'EXTRA S SAL CX 5 KG JAMMY',0),
+  r('22/11','KING FOOD',261118,'','04/12',120,5,23.5,'EXTRA S SAL CX 5KG QUATRELATI',0),
+];
+const DEF = { filtro:'todos', ordem:'entrega', resumo:true, fs:15, lh:0, zebra:false, grande:false, bl:6, rodape:true };
+const PRESETS = {
+  'Como a planilha':   { ...DEF },
+  'Só pendentes':      { ...DEF, filtro:'pend', bl:8 },
+  'Letra grande':      { ...DEF, fs:19, lh:4, grande:true, zebra:true, filtro:'pend', bl:4 },
+  'Para o caminhão':   { ...DEF, filtro:'pend', ordem:'entrega', fs:17, lh:3, bl:10, grande:true },
+};
+let S = { ...DEF };
+
+const $ = id => document.getElementById(id);
+const num = (v,d=0) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dkey = s => { const [d,m]=s.split('/'); return (+m)*100 + (+d); };
+const MES = 'NOVEMBRO 2026';
+
+function linhas() {
+  let L = DADOS.slice();
+  if (S.filtro==='pend') L = L.filter(x=>!x.ok);
+  if (S.filtro==='ent')  L = L.filter(x=>x.ok);
+  const cmp = { entrega:(a,b)=>(b.ok-a.ok)||(dkey(a.ent)-dkey(b.ent)), pedido:(a,b)=>a.ped-b.ped, cliente:(a,b)=>a.cli.localeCompare(b.cli) }[S.ordem];
+  return L.sort(cmp);
+}
+function somar(L){ return L.reduce((a,x)=>({peso:a.peso+x.peso,cx:a.cx+x.cx,total:a.total+x.total,n:a.n+1}),{peso:0,cx:0,total:0,n:0}); }
+
+function render() {
+  const L = linhas();
+  const pend = somar(DADOS.filter(x=>!x.ok)), ent = somar(DADOS.filter(x=>x.ok));
+  const ger = { peso:pend.peso+ent.peso, cx:pend.cx+ent.cx, total:pend.total+ent.total, n:pend.n+ent.n };
+  const titulo = S.filtro==='pend' ? 'PENDENTES POR ORDEM DE ENTREGAS' : S.filtro==='ent' ? 'ENTREGUES' : 'POR ORDEM DE ENTREGAS';
+  const pad = S.lh;
+  let h = `<div class="title"><span>PEDIDOS - ${MES} - ${titulo}</span></div>`;
+  if (S.resumo) {
+    h += `<div class="resumo">
+      <div class="lab"></div><div class="h">PESO (kg)</div><div class="h">CAIXAS</div><div class="h">TOTAL</div><div class="h">PEDIDOS</div>
+      <div class="lab">A entregar:</div><div>${num(pend.peso)}</div><div>${num(pend.cx)}</div><div>R$ ${num(pend.total,2)}</div><div>${pend.n}</div>
+      <div class="lab y" style="background:none;color:#b3361a">Entregue:</div><div class="y">${num(ent.peso)}</div><div class="y">${num(ent.cx)}</div><div class="y">R$ ${num(ent.total,2)}</div><div class="y">${ent.n}</div>
+      <div class="lab">TOTAL GERAL</div><div class="g">${num(ger.peso)}</div><div class="g">${num(ger.cx)}</div><div class="g">R$ ${num(ger.total,2)}</div><div class="g">${ger.n}</div>
+    </div>`;
+  }
+  const W = ['6.5%','21%','6.5%','5%','7.5%','5.5%','6%','8.5%','10%','19%','4.5%'];
+  h += `<table class="t"><colgroup>${W.map(w=>`<col style="width:${w}">`).join('')}</colgroup>
+    <thead><tr><th>Data</th><th>Cliente</th><th>Pedido</th><th>N.F.</th><th>Entrega</th><th>Caixa</th><th>Peso</th><th>Unit.</th><th>Total</th><th>Produtos</th><th>Entregue</th></tr></thead><tbody>`;
+  const cell = `style="padding-top:${pad}px;padding-bottom:${pad}px"`;
+  L.forEach((x,i)=>{
+    const cls = x.ok ? 'ok' : ('pend' + (S.zebra && i%2 ? ' zebra' : ''));
+    h += `<tr class="${cls}">
+      <td ${cell}>${x.dp}/2026</td><td ${cell}>${x.cli}</td><td class="c" ${cell}>${x.ped}</td><td class="c" ${cell}>${x.nf}</td>
+      <td class="c" ${cell}>${x.ok ? 'ENTREGUE' : x.ent+'/2026'}</td><td class="n" ${cell}>${num(x.cx)}</td><td class="n" ${cell}>${num(x.peso)}</td>
+      <td class="rs" ${cell}>R$<span>${num(x.un,2)}</span></td><td class="rs" ${cell}>R$<span>${num(x.total,2)}</span></td>
+      <td ${cell}>${x.prod}</td><td class="c" ${cell}><i class="chk${x.ok?' on':''}" ${S.grande?`style="width:1.35em;height:1.35em"`:''}></i></td></tr>`;
+  });
+  for (let i=0;i<S.bl;i++) h += `<tr class="pend">${'<td class="blank" '+cell+'>.</td>'.repeat(10)}<td class="c" ${cell}><i class="chk"></i></td></tr>`;
+  h += `</tbody></table>`;
+  if (S.rodape) h += `<div class="rodape"><span>Laticínio Quatrelati · impresso em 12/12/2026</span><span>Folha 1 de 1</span></div>`;
+  $('paper').style.setProperty('--fs', S.fs+'px');
+  $('paper').innerHTML = h;
+}
+
+function prompt() {
+  const p = [];
+  p.push('Faça a impressão de pedidos do ERP seguir o padrão da planilha do Excel que o operador já usa: folha A4 paisagem, fonte Calibri, faixa azul-petróleo com o título "PEDIDOS - MÊS ANO - POR ORDEM DE ENTREGAS", cabeçalho azul, texto em vermelho-tijolo em negrito, e colunas Data, Cliente, Pedido, N.F., Entrega, Caixa, Peso, Unit., Total, Produtos e Entregue (quadrinho de marcar). Pedidos entregues em linha amarela com "ENTREGUE" e o quadrinho marcado; pendentes em linha branca com a data de entrega.');
+  if (S.filtro==='pend') p.push('Imprimir somente os pedidos pendentes.');
+  if (S.filtro==='ent') p.push('Imprimir somente os pedidos entregues.');
+  if (S.ordem==='pedido') p.push('Ordenar por número do pedido.');
+  if (S.ordem==='cliente') p.push('Ordenar por cliente.');
+  p.push(S.resumo ? 'Incluir o quadro de totais no topo (a entregar, entregue e total geral, com peso, caixas, valor e número de pedidos).' : 'Não incluir o quadro de totais.');
+  if (S.fs!==DEF.fs) p.push(`Usar letra de ${S.fs}px${S.fs>=18?' (grande, para leitura fácil)':''}.`);
+  if (S.lh!==DEF.lh) p.push(`Dar ${S.lh}px de respiro acima e abaixo de cada linha.`);
+  if (S.zebra) p.push('Listrar levemente as linhas pendentes.');
+  if (S.grande) p.push('Quadrinho de entregue maior, para marcar à caneta.');
+  if (S.bl>0) p.push(`Terminar a tabela com ${S.bl} linhas em branco com quadrinho, para anotar pedidos à mão.`);
+  if (S.rodape) p.push('Rodapé com a data da impressão e o número da folha.');
+  p.push('Reutilizar os dados da tela de Pedidos, sem mudar a API, e abrir pelo botão Imprimir já existente.');
+  return p.join(' ');
+}
+
+function sync(){
+  $('filtro').value=S.filtro; $('ordem').value=S.ordem; $('resumo').checked=S.resumo; $('fs').value=S.fs; $('lh').value=S.lh;
+  $('zebra').checked=S.zebra; $('grande').checked=S.grande; $('bl').value=S.bl; $('rodape').checked=S.rodape;
+  $('fsv').textContent=S.fs+' px'; $('lhv').textContent=S.lh+' px'; $('blv').textContent=S.bl;
+}
+function update(){ render(); $('prompt').textContent = prompt(); }
+
+['filtro','ordem'].forEach(id=>$(id).onchange=e=>{S[id]=e.target.value; sync(); update();});
+['resumo','zebra','grande','rodape'].forEach(id=>$(id).onchange=e=>{S[id]=e.target.checked; update();});
+['fs','lh','bl'].forEach(id=>$(id).oninput=e=>{S[id]=+e.target.value; sync(); update();});
+Object.keys(PRESETS).forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{S={...PRESETS[n]}; sync(); update();}; $('presets').appendChild(b); });
+$('imprimir').onclick=()=>window.print();
+$('copiar').onclick=async e=>{ await navigator.clipboard.writeText($('prompt').textContent); e.target.textContent='Copiado!'; setTimeout(()=>e.target.textContent='Copiar',1200); };
+sync(); update();
+</script>
+</body>
+</html>

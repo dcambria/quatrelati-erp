@@ -164,4 +164,28 @@ describe('Pedidos - liberado pela fábrica', () => {
             expect(params[2]).toBe(2);
         });
     });
+
+    describe('GET /api/pedidos - totais', () => {
+        it('devolve a contagem de liberados e de atrasados sem liberação, calculada no servidor', async () => {
+            mockPool.query.mockResolvedValueOnce({ rows: [{ nivel: 'admin', pode_visualizar_todos: true }], rowCount: 1 }); // vendedorFilter
+            mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });                       // pedidos
+            mockPool.query.mockResolvedValueOnce({ rows: [{ total: '0' }], rowCount: 1 });         // contagem
+            mockPool.query.mockResolvedValueOnce({
+                rows: [{ liberados: '4', peso_liberado: '9250', atrasados: '2', pendentes: '13', entregues: '3' }],
+                rowCount: 1
+            });
+
+            const res = await request(app)
+                .get('/api/pedidos?mes=11&ano=2026')
+                .set('Authorization', `Bearer ${token('admin')}`);
+
+            expect(res.status).toBe(200);
+            expect(res.body.totais).toMatchObject({ liberados: '4', peso_liberado: '9250', atrasados: '2' });
+
+            const sqlTotais = mockPool.query.mock.calls.map(c => c[0]).find(q => /as peso_liberado/.test(q));
+            expect(sqlTotais).toMatch(/NOT p\.entregue AND p\.liberado_em IS NOT NULL/);
+            // atrasado só conta o que a fábrica ainda não liberou
+            expect(sqlTotais).toMatch(/NOT p\.entregue AND p\.liberado_em IS NULL AND p\.data_entrega < CURRENT_DATE/);
+        });
+    });
 });

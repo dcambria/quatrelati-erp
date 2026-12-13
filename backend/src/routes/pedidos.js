@@ -180,7 +180,10 @@ router.get('/', pedidosQueryValidation, vendedorFilterMiddleware, async (req, re
                 COALESCE(SUM(CASE WHEN NOT p.entregue THEN p.total ELSE 0 END), 0) as valor_pendente,
                 COALESCE(SUM(CASE WHEN p.entregue THEN p.peso_kg ELSE 0 END), 0) as peso_entregue,
                 COALESCE(SUM(CASE WHEN p.entregue THEN p.quantidade_caixas ELSE 0 END), 0) as unidades_entregue,
-                COALESCE(SUM(CASE WHEN p.entregue THEN p.total ELSE 0 END), 0) as valor_entregue
+                COALESCE(SUM(CASE WHEN p.entregue THEN p.total ELSE 0 END), 0) as valor_entregue,
+                COUNT(CASE WHEN NOT p.entregue AND p.liberado_em IS NOT NULL THEN 1 END) as liberados,
+                COALESCE(SUM(CASE WHEN NOT p.entregue AND p.liberado_em IS NOT NULL THEN p.peso_kg ELSE 0 END), 0) as peso_liberado,
+                COUNT(CASE WHEN NOT p.entregue AND p.liberado_em IS NULL AND p.data_entrega < CURRENT_DATE THEN 1 END) as atrasados
             FROM pedidos p
             ${whereClause}
         `;

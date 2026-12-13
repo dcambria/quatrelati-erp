@@ -38,7 +38,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [ ] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
+- [/] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
       Pedido do Daniel em 12/12/2026. A fábrica costuma atrasar a produção, e os vendedores precisam
       acompanhar quando ela de fato liberou o pedido para entrega. Hoje isso é anotado à mão na planilha,
       escrevendo LIBERADO no lugar da data. No ERP vira campo próprio: a data de entrega combinada

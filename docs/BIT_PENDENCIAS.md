@@ -57,43 +57,6 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhktn>
-- [/] **5 · DataTable único para as quatro tabelas do ERP**
-      Pedido do Daniel em 12/12/2026 depois de revisar a UX/UI das tabelas no playground
-      `docs/playground-tabelas.html`. Hoje há três estilos de cabeçalho e três paddings; Pedidos usa uma
-      `<tr>` vazia como espaçador; Clientes divide cabeçalho e corpo em duas `<table>`; a ordenação não
-      funciona por teclado. Escolhas aprovadas: zebra com divisória fina, padding confortável, status em
-      selo, números tabulares à direita, barra com contagem e exportar CSV, seleção em lote com barra
-      "N selecionados" (ações em lote só no Clientes), cartões abaixo de 768 px, cabeçalho azul atual.
-      Em uma frase: as quatro tabelas passam a sair de um só componente, com o mesmo cabeçalho, ordenação por teclado, estados de carregando e vazio e cartões no celular.
-      Decisão pedida: Só executar; o visual já foi aprovado no playground.
-      Se nada for feito: as tabelas seguem com três estilos e a Clientes continua desalinhando com barra de rolagem.
-      O que muda: `frontend/app/components/ui/DataTable.js` (novo), `TabelaPedidos.js`, `pedidos/page.js`, `clientes/page.js`, `atividades/page.js`, `Loading.js` (sai `TableSkeleton`), versão 1.6.0; dados e API intactos.
-      Feito quando: as quatro telas usam o `DataTable`; `npm run lint` e `npm run build` passam; o spec de Playwright novo passa; conferidas em claro, escuro e abaixo de 768 px.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
-      Perguntas abertas: nenhuma.
-      Onde parou (12/12/2026): código pronto e commitado na branch `feat/datatable-tabelas` (`2900b6d`), sem PR nem deploy. Provado: `npm run lint` e `npm run build` sem erro; Playwright com API simulada, 10 cenários passando (ordenação por teclado com `aria-sort`, seleção, expansão, CSV, cartões em 767 px, skeleton, vazio, Clientes numa só `<table>`, log e erros); conferido por captura em claro, escuro e celular. Falta: PR, merge, deploy pelo bit-infra e o Daniel olhar as telas em produção. Versão 1.6.0 já nos três arquivos.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12**
-      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 3 · Confiança: baixa**
-      **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhhkny>
-- [/] **6 · Endpoint de exportação CSV completa do log de atividades**
-      Decisão do Daniel em 12/12/2026: o botão "Exportar CSV" da tabela de Atividades deve levar o log
-      inteiro e não só a página carregada (a paginação é no servidor). Novo endpoint no backend, com os
-      mesmos filtros da listagem, restrito ao nível que hoje vê as atividades.
-      Em uma frase: quem vê o log de atividades baixa o log filtrado inteiro em CSV, não só a página aberta.
-      Decisão pedida: Só executar.
-      Se nada for feito: o botão do log exporta apenas a página visível, e o CSV completo segue impossível.
-      O que muda: uma rota nova de leitura no backend de atividades e o botão do log; listagem e dados intactos.
-      Feito quando: o endpoint responde CSV com todas as linhas do filtro, só para quem já acessa o log, com teste automatizado; o botão do log o usa.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje"), mesmo prazo do card 5.
-      Perguntas abertas: nenhuma.
-      Onde parou (12/12/2026): código pronto e commitado na branch `feat/datatable-tabelas` (`7b700a9`), sem PR nem deploy. Provado: 49 testes de logs e csv passando (10 novos: filtro por parâmetro, 403 para admin, 401 sem login, cabeçalho de download); a suíte completa tem as mesmas 19 falhas de `bitAuth` e `pdf-queries` que a `main` já tinha. Também cobre `/api/logs/errors/export`. Falta: PR, merge, deploy e conferir o CSV real em produção.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-12**
-      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhhknz>
 - [/] **4 · Login pelo bit-auth, onda D: corte em produção (lado do ERP)**
       Ajustar os usuários locais: Wilson `nivel = 'admin'` e `is_vendedor = true`; Fabricio novo
       (`fabricio@bureau-it.com`, `admin`, `is_vendedor = false`); Camille e Customer Care BIT BPO inativos,
@@ -120,6 +83,10 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Resolvidas
 
+- [x] **5 · DataTable único para as quatro tabelas do ERP** · PR #10 mesclada (`9cc8ae7`); em produção, 1.6.0: lint e build sem erro, 10 cenários de Playwright passando, e o Daniel conferiu as telas Pedidos, Clientes e Atividades em produção em 12/12/2026 · Consumido: 6h
+      ClickUp: <https://app.clickup.com/t/17tr6jhhkny>
+- [x] **6 · Endpoint de exportação CSV completa do log de atividades** · PR #10 mesclada (`9cc8ae7`); 49 testes de logs e csv passando (403 para admin, 401 sem login, cabeçalho de download), e o Daniel conferiu o CSV do log em produção em 12/12/2026 · Consumido: 2h
+      ClickUp: <https://app.clickup.com/t/17tr6jhhknz>
 - [x] **7 · Lançador "Seus apps" no cabeçalho do ERP (SDK do bit-auth)** · PR #12 mesclada (`70954d4`); em produção desde 12/12/2026 ~18:15 (GMT-3), 1.7.0: `/api/health` com `versao` 1.7.0, JS e CSS do componente 200, `/api/auth/cabecalho/apps` 401 sem sessão, e o Daniel confirmou o lançador funcionando com login real · Consumido: 3h
       ClickUp: <https://app.clickup.com/t/17tr6jhhktk>
 - [x] **0 · `trust proxy` do backend em 1 salto** · PR #1 mesclada (`a541591`); em produção em 10/12/2026, com 32 logins forjados dando 30×401 e depois 429 · Consumido: 1h30

@@ -1,5 +1,7 @@
 // =====================================================
 // Sidebar - Menu lateral responsivo
+// v1.5.0 - Mini app de chat da equipe entre o menu e o usuário
+// v1.4.0 - Tema, perfil e Sair passam para o menu do usuário
 // v1.3.0 - Botão flutuante de recolher/expandir
 //          Filtro "Ver como" expande sidebar ao clicar
 // =====================================================
@@ -8,7 +10,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   LayoutDashboard,
   Package,
@@ -20,6 +22,7 @@ import {
   Moon,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   X,
   Settings,
   Eye,
@@ -32,6 +35,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import { useVendedorFilter } from '../../contexts/VendedorFilterContext';
 import Gravatar from '../ui/Gravatar';
+import MiniAppEquipe from './MiniAppEquipe';
 
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -88,6 +92,23 @@ export default function Sidebar() {
   } = useVendedorFilter();
 
   const contatosNovos = useContatosNovos();
+
+  // Menu do usuário (perfil, tema e sair): fecha ao clicar fora ou com Esc
+  const [menuAberto, setMenuAberto] = useState(false);
+  const menuUsuarioRef = useRef(null);
+  useEffect(() => {
+    if (!menuAberto) return undefined;
+    const fora = (e) => {
+      if (menuUsuarioRef.current && !menuUsuarioRef.current.contains(e.target)) setMenuAberto(false);
+    };
+    const esc = (e) => { if (e.key === 'Escape') setMenuAberto(false); };
+    document.addEventListener('mousedown', fora);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', fora);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menuAberto]);
 
   const isActive = (href) => {
     if (href === '/') return pathname === '/';
@@ -350,84 +371,76 @@ export default function Sidebar() {
             )}
           </nav>
 
-          {/* Footer: Theme toggle, user info, collapse button */}
-          <div className="p-3 border-t border-blue-200 dark:border-gray-800 space-y-2">
-            {/* Theme Toggle */}
-            <button
-              onClick={toggleTheme}
-              className={`
-                w-full flex items-center gap-2 px-3 py-2.5 text-sm font-medium
-                bg-gray-100 dark:bg-gray-800
-                text-gray-600 dark:text-gray-300
-                hover:bg-gray-200 dark:hover:bg-gray-700
-                rounded-xl transition-all duration-200
-                ${isCollapsed && !isMobile ? 'justify-center' : 'justify-center'}
-              `}
-              title={isCollapsed && !isMobile ? (theme === 'light' ? 'Modo Escuro' : 'Modo Claro') : undefined}
-            >
-              {theme === 'light' ? (
-                <>
-                  <Moon className="w-4 h-4 flex-shrink-0" />
-                  {(!isCollapsed || isMobile) && <span>Modo Escuro</span>}
-                </>
-              ) : (
-                <>
-                  <Sun className="w-4 h-4 flex-shrink-0" />
-                  {(!isCollapsed || isMobile) && <span>Modo Claro</span>}
-                </>
-              )}
-            </button>
+          {/* Mini app de chat da equipe: só aparece com INTERCOM_MINI_URL no backend */}
+          <MiniAppEquipe recolhidaLateral={isCollapsed && !isMobile} aoExpandirLateral={toggleCollapsed} />
 
-            {/* User info */}
-            <div className={`p-3 rounded-xl bg-blue-50 dark:bg-gray-800/80 ${isCollapsed && !isMobile ? 'p-2' : ''}`}>
-              {isCollapsed && !isMobile ? (
-                <div className="flex flex-col items-center gap-2">
-                  <Link href="/perfil" className="hover:opacity-80 transition-opacity" title="Meu Perfil">
-                    <Gravatar
-                      email={user?.email}
-                      name={user?.nome}
-                      size={40}
-                      className="ring-2 ring-quatrelati-blue-200 dark:ring-quatrelati-gold-800"
-                    />
-                  </Link>
-                  <button
-                    onClick={logout}
-                    className="p-2 text-red-600 dark:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                    title="Sair"
+          {/* Rodapé: só o usuário; tema, perfil e sair ficam no menu dele */}
+          <div className="p-3 border-t border-blue-200 dark:border-gray-800">
+            <div className="relative" ref={menuUsuarioRef}>
+              {menuAberto && (
+                <div
+                  role="menu"
+                  className={`absolute bottom-full mb-2 z-50 rounded-xl border border-blue-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-1 ${
+                    isCollapsed && !isMobile ? 'left-0 w-52' : 'left-0 right-0'
+                  }`}
+                >
+                  <Link
+                    href="/perfil"
+                    role="menuitem"
+                    onClick={() => { setMenuAberto(false); handleNavClick(); }}
+                    className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
-                    <LogOut className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <Link href="/perfil" className="flex items-center gap-3 group" title="Meu Perfil">
-                    <Gravatar
-                      email={user?.email}
-                      name={user?.nome}
-                      size={40}
-                      className="ring-2 ring-quatrelati-blue-200 dark:ring-quatrelati-gold-800 flex-shrink-0 group-hover:ring-quatrelati-blue-400 dark:group-hover:ring-quatrelati-gold-600 transition-all"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate group-hover:text-quatrelati-blue-600 dark:group-hover:text-quatrelati-gold-400 transition-colors">
-                        {user?.nome}
-                      </p>
-                      <p className="text-xs text-quatrelati-blue-600 dark:text-quatrelati-gold-500 truncate capitalize">
-                        {user?.nivel}
-                      </p>
-                    </div>
-                    <Settings className="w-4 h-4 text-gray-400 group-hover:text-quatrelati-blue-500 dark:group-hover:text-quatrelati-gold-400 transition-colors flex-shrink-0" />
+                    <Settings className="w-4 h-4" />
+                    Meu perfil
                   </Link>
                   <button
+                    role="menuitem"
+                    onClick={() => { toggleTheme(); setMenuAberto(false); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                    {theme === 'light' ? 'Modo Escuro' : 'Modo Claro'}
+                  </button>
+                  <div className="my-1 border-t border-gray-200 dark:border-gray-700" />
+                  <button
+                    role="menuitem"
                     onClick={logout}
-                    className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/10"
                   >
                     <LogOut className="w-4 h-4" />
                     Sair
                   </button>
-                </>
+                </div>
               )}
-            </div>
 
+              <button
+                type="button"
+                onClick={() => setMenuAberto((v) => !v)}
+                aria-label="Menu do usuário"
+                aria-haspopup="menu"
+                aria-expanded={menuAberto}
+                title={isCollapsed && !isMobile ? user?.nome : 'Menu do usuário'}
+                className={`w-full flex items-center gap-3 rounded-xl bg-blue-50 dark:bg-gray-800/80 hover:bg-blue-100 dark:hover:bg-gray-800 transition-colors ${
+                  isCollapsed && !isMobile ? 'justify-center p-2' : 'p-3 text-left'
+                }`}
+              >
+                <Gravatar
+                  email={user?.email}
+                  name={user?.nome}
+                  size={40}
+                  className="ring-2 ring-quatrelati-blue-200 dark:ring-quatrelati-gold-800 flex-shrink-0"
+                />
+                {(!isCollapsed || isMobile) && (
+                  <>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">{user?.nome}</p>
+                      <p className="text-xs text-quatrelati-blue-600 dark:text-quatrelati-gold-500 truncate capitalize">{user?.nivel}</p>
+                    </div>
+                    <ChevronUp className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${menuAberto ? '' : 'rotate-180'}`} />
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </aside>

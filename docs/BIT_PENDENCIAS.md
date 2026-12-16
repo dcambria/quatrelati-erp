@@ -47,6 +47,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       O que muda: nova migração `012` com as colunas que faltam (idempotente, ajustada ao que a produção já tem), `init.sql` alinhado e um teste que cria o banco do zero e compara com as colunas que o código usa; a produção não é alterada, só confirmada.
       Feito quando: um banco novo criado só com `init.sql` e as migrações passa em `npm run test:schema` sem ajuste manual, e a comparação com o schema de produção (somente leitura) não aponta coluna faltando.
       Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      Onde parou (16/12/2026): pronto na branch `fix/qualidade-11-14`, sem deploy. Provado em Postgres 15 descartável: init.sql mais as 12 migrações sem erro, migração 012 duas vezes sem erro, 18 testes de schema passando (10 novos, `backend/tests/schema/banco-do-zero.schema.test.js`). Faltam o deploy da 1.8.1 (pelo bit-infra, com dump antes) e conferir em produção que a migração 012 não mudou nada. A comparação com o schema de produção (somente leitura) não foi feita: o Mac não alcança o servidor.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: alta**
@@ -61,6 +62,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       O que muda: a rota sai (ou ganha limitador, limite de tamanho e limpeza de quebras de linha); nada mais é tocado.
       Feito quando: sem login a rota responde 404 (ou 429 após o limite, e 400 com campo acima do tamanho), com teste automatizado, e a conferência em produção após o deploy.
       Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      Onde parou (16/12/2026): a rota ficou e foi endurecida, não removida (nenhum repositório de ~/bit-apps a chama, mas o site institucional pode estar fora da máquina): 5 pedidos por IP a cada 15 min, limite por campo, caracteres de controle limpos, HTML do e-mail escapado; 7 testes novos. Falta o deploy e a conferência em produção (6ª chamada devolve 429). Se o Daniel confirmar que ninguém a usa, remover é um passo curto.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 1h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 1 · Confiança: alta**
@@ -75,6 +77,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       O que muda: `headers()` em `frontend/next.config.js` com CSP compatível com as telas, X-Frame-Options, nosniff, Referrer-Policy e HSTS; nada de regra de negócio.
       Feito quando: `curl -I` das páginas em produção mostra os cabeçalhos, o login e a lista de pedidos seguem abrindo, e a impressão A4 e o tema escuro continuam funcionando.
       Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      Onde parou (16/12/2026): `headers()` em `frontend/next.config.js`, conferido com curl num build local (seis cabeçalhos em /login e /pedidos). A CSP ficou restrita a frame-ancestors, base-uri, form-action e object-src; a completa (script-src, img-src) pede mapear Leaflet, OpenStreetMap, Google Fonts, ViaCEP, IBGE e Gravatar e usar nonce, e vira pendência própria. Falta o deploy e o `curl -I` em produção.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-16**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 1 · Confiança: alta**
@@ -89,6 +92,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       O que muda: `package.json` e lockfiles do backend e do frontend; sem mudança de comportamento.
       Feito quando: `npm audit --omit=dev` não mostra crítica nem alta alcançável nos dois pacotes (o que sobrar fica listado com motivo), a suíte do backend, o lint, o build e o Playwright passam, e a versão nova está no ar.
       Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      Onde parou (16/12/2026): backend de 44 para 9 vulnerabilidades, sem crítica; frontend de 31 para 13, sem crítica. Sobram no backend o exceljs (o audit só propõe baixar para a 1.7.0; a falha está no unzipper ao extrair zip, e o código só escreve planilha) e no frontend o zod (correção só na versão 4, que muda cinco formulários) e postcss e next-pwa (só rodam no build). Backend 23 suítes e 432 testes, Playwright 21 cenários, lint e build ok. Falta o deploy da 1.8.1.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 3 · Esforço: 2 · Confiança: alta**

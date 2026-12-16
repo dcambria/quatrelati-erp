@@ -38,7 +38,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [ ] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`**
+- [/] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`**
       Achado no smoke test de 16/12/2026: depois de `db/init.sql` e das migrações 001 a 011 num Postgres 15 limpo, as colunas `pedidos.cancelado` e `pedidos.is_orcamento` não existem, e as rotas e as abas Orçamentos e Cancelados dependem delas. A produção funciona só porque o banco veio de um dump. Pode haver outras colunas na mesma situação.
       Medido: 16/12/2026, container postgres:15-alpine descartável; `npm run test:schema` só passou 8/8 depois de criar as duas colunas à mão.
       Em uma frase: o repositório não reconstrói um banco funcional, e uma recuperação ou um ambiente novo quebraria as abas Orçamentos e Cancelados.
@@ -51,7 +51,8 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: alta**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
-- [ ] **12 · Remover ou proteger a rota pública `POST /api/contact`**
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmk>
+- [/] **12 · Remover ou proteger a rota pública `POST /api/contact`**
       Achado no smoke test de 16/12/2026: a rota não exige login, não tem limitador de requisições e envia e-mail com campos livres (nome, empresa, e-mail, telefone, mensagem) sem limite de tamanho nem limpeza de quebras de linha. O serviço `site`, que a usaria, não existe no compose do `cambrasair`; parece sobra.
       Medido: 16/12/2026, em produção, corpo vazio devolveu 400; sem login a rota responde.
       Em uma frase: uma rota de e-mail aberta na internet pode ser usada para enviar spam em nome do domínio.
@@ -64,7 +65,8 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 1h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 1 · Confiança: alta**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-- [ ] **13 · Cabeçalhos de segurança nas páginas do frontend**
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmq>
+- [/] **13 · Cabeçalhos de segurança nas páginas do frontend**
       Achado no smoke test de 16/12/2026: as respostas da API trazem os cabeçalhos do helmet (HSTS, CSP, X-Frame-Options, nosniff), mas as páginas HTML do Next.js não trazem nenhum.
       Medido: 16/12/2026, `curl -I` em `/login` e `/pedidos` em produção.
       Em uma frase: as telas podem ser embutidas em outro site e não têm política de conteúdo nem HSTS.
@@ -77,7 +79,8 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-16**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 1 · Confiança: alta**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-- [ ] **14 · Atualizar as dependências com vulnerabilidade crítica ou alta**
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmt>
+- [/] **14 · Atualizar as dependências com vulnerabilidade crítica ou alta**
       Achado no smoke test de 16/12/2026: `npm audit --omit=dev` aponta 44 vulnerabilidades no backend (2 críticas: `fast-xml-parser` e `proxy-addr`; 33 altas, entre elas `express-rate-limit`, `multer`, `nodemailer`) e 31 no frontend (1 crítica: `next`). O `proxy-addr` e o `express-rate-limit` enfraquecem o limitador de login já endurecido (contorno por IPv4 mapeado em IPv6).
       Medido: 16/12/2026, `npm audit --omit=dev` em `backend` e `frontend`.
       Em uma frase: dependências com falha conhecida, algumas na superfície exposta (limitador, upload, e-mail, Next).
@@ -90,6 +93,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 3 · Esforço: 2 · Confiança: alta**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmu>
 - [/] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
       Pedido do Daniel em 12/12/2026. A fábrica costuma atrasar a produção, e os vendedores precisam
       acompanhar quando ela de fato liberou o pedido para entrega. Hoje isso é anotado à mão na planilha,

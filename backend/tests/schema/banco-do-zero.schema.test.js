@@ -34,7 +34,8 @@ const COLUNAS_EXIGIDAS = {
     clientes: ['id', 'nome', 'razao_social', 'cnpj_cpf', 'email', 'telefone', 'vendedor_id', 'ativo'],
     produtos: ['id', 'nome', 'preco_padrao', 'peso_caixa_kg', 'ativo'],
     usuarios: ['id', 'nome', 'email', 'nivel', 'is_vendedor', 'pode_visualizar_todos', 'bit_auth_sub'],
-    activity_logs: ['id']
+    activity_logs: ['id', 'user_id', 'user_nome', 'user_nivel', 'action', 'entity', 'entity_id', 'entity_name', 'details', 'ip_address', 'user_agent', 'country'],
+    error_logs: ['id', 'error_type', 'error_message', 'stack_trace', 'ip_address', 'user_agent', 'country', 'attempted_email', 'request_method', 'request_url']
 };
 
 describe('Banco criado do zero', () => {
@@ -65,6 +66,40 @@ describe('Banco criado do zero', () => {
         for (const filtro of ['p.cancelado = true', 'p.is_orcamento = true', 'p.is_orcamento = false AND p.cancelado = false']) {
             const { rows } = await pool.query(`SELECT count(*)::int AS n FROM pedidos p WHERE ${filtro}`);
             expect(typeof rows[0].n).toBe('number');
+        }
+    });
+
+    test('a restrição de nível aceita todos os níveis que o código usa e recusa os de fora', async () => {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+            for (const nivel of ['superadmin', 'admin', 'vendedor', 'visualizador']) {
+                await client.query('SAVEPOINT s');
+                await client.query(
+                    "INSERT INTO usuarios (nome, email, senha_hash, nivel) VALUES ($1, $2, 'x', $3)",
+                    [`Teste ${nivel}`, `${nivel}-schema@teste.local`, nivel]);
+                await client.query('RELEASE SAVEPOINT s');
+            }
+            await client.query('SAVEPOINT s');
+            await expect(client.query(
+                "INSERT INTO usuarios (nome, email, senha_hash, nivel) VALUES ('X', 'x-schema@teste.local', 'x', 'chefe')"
+            )).rejects.toThrow(/usuarios_nivel_check/);
+        } finally {
+            await client.query('ROLLBACK');
+            client.release();
+        }
+    });
+
+    test('o log de atividades grava de verdade (o INSERT do middleware roda sem erro de coluna)', async () => {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+            await client.query(`
+                INSERT INTO activity_logs (user_id, user_nome, user_nivel, action, entity, entity_id, entity_name, details, ip_address, user_agent, country)
+                VALUES (NULL, 'Teste', 'admin', 'liberar', 'pedido', 1, 'S1', '{}', '127.0.0.1', 'jest', 'BR')`);
+        } finally {
+            await client.query('ROLLBACK');
+            client.release();
         }
     });
 

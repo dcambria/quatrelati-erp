@@ -16,7 +16,7 @@ CREATE TABLE usuarios (
     nome VARCHAR(100) NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
     senha_hash VARCHAR(255) NOT NULL,
-    nivel VARCHAR(20) DEFAULT 'user' CHECK (nivel IN ('superadmin', 'admin', 'user')),
+    nivel VARCHAR(20) DEFAULT 'user' CHECK (nivel IN ('superadmin', 'admin', 'vendedor', 'visualizador', 'user')),
     ativo BOOLEAN DEFAULT true,
     pode_visualizar_todos BOOLEAN DEFAULT false,
     primeiro_acesso BOOLEAN DEFAULT true,
@@ -145,6 +145,7 @@ CREATE TABLE activity_logs (
     details JSONB,
     ip_address VARCHAR(50),
     user_agent TEXT,
+    country VARCHAR(5),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

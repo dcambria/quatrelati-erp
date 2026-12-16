@@ -38,6 +38,58 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [ ] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`**
+      Achado no smoke test de 16/12/2026: depois de `db/init.sql` e das migrações 001 a 011 num Postgres 15 limpo, as colunas `pedidos.cancelado` e `pedidos.is_orcamento` não existem, e as rotas e as abas Orçamentos e Cancelados dependem delas. A produção funciona só porque o banco veio de um dump. Pode haver outras colunas na mesma situação.
+      Medido: 16/12/2026, container postgres:15-alpine descartável; `npm run test:schema` só passou 8/8 depois de criar as duas colunas à mão.
+      Em uma frase: o repositório não reconstrói um banco funcional, e uma recuperação ou um ambiente novo quebraria as abas Orçamentos e Cancelados.
+      Decisão pedida: Só executar.
+      Se nada for feito: recuperar o sistema a partir do repositório, ou subir um ambiente de teste, entrega um banco sem colunas que o código usa.
+      O que muda: nova migração `012` com as colunas que faltam (idempotente, ajustada ao que a produção já tem), `init.sql` alinhado e um teste que cria o banco do zero e compara com as colunas que o código usa; a produção não é alterada, só confirmada.
+      Feito quando: um banco novo criado só com `init.sql` e as migrações passa em `npm run test:schema` sem ajuste manual, e a comparação com o schema de produção (somente leitura) não aponta coluna faltando.
+      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-16**
+      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: alta**
+      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
+- [ ] **12 · Remover ou proteger a rota pública `POST /api/contact`**
+      Achado no smoke test de 16/12/2026: a rota não exige login, não tem limitador de requisições e envia e-mail com campos livres (nome, empresa, e-mail, telefone, mensagem) sem limite de tamanho nem limpeza de quebras de linha. O serviço `site`, que a usaria, não existe no compose do `cambrasair`; parece sobra.
+      Medido: 16/12/2026, em produção, corpo vazio devolveu 400; sem login a rota responde.
+      Em uma frase: uma rota de e-mail aberta na internet pode ser usada para enviar spam em nome do domínio.
+      Decisão pedida: Só executar; se a rota não tem uso, remove.
+      Se nada for feito: qualquer pessoa pode disparar e-mails pelo ERP, com risco para a reputação do remetente.
+      O que muda: a rota sai (ou ganha limitador, limite de tamanho e limpeza de quebras de linha); nada mais é tocado.
+      Feito quando: sem login a rota responde 404 (ou 429 após o limite, e 400 com campo acima do tamanho), com teste automatizado, e a conferência em produção após o deploy.
+      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 1h · Prazo: 2026-12-16**
+      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 1 · Confiança: alta**
+      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
+- [ ] **13 · Cabeçalhos de segurança nas páginas do frontend**
+      Achado no smoke test de 16/12/2026: as respostas da API trazem os cabeçalhos do helmet (HSTS, CSP, X-Frame-Options, nosniff), mas as páginas HTML do Next.js não trazem nenhum.
+      Medido: 16/12/2026, `curl -I` em `/login` e `/pedidos` em produção.
+      Em uma frase: as telas podem ser embutidas em outro site e não têm política de conteúdo nem HSTS.
+      Decisão pedida: Só executar.
+      Se nada for feito: as telas ficam sem a proteção contra clickjacking e injeção que a API já tem.
+      O que muda: `headers()` em `frontend/next.config.js` com CSP compatível com as telas, X-Frame-Options, nosniff, Referrer-Policy e HSTS; nada de regra de negócio.
+      Feito quando: `curl -I` das páginas em produção mostra os cabeçalhos, o login e a lista de pedidos seguem abrindo, e a impressão A4 e o tema escuro continuam funcionando.
+      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-16**
+      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 1 · Confiança: alta**
+      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
+- [ ] **14 · Atualizar as dependências com vulnerabilidade crítica ou alta**
+      Achado no smoke test de 16/12/2026: `npm audit --omit=dev` aponta 44 vulnerabilidades no backend (2 críticas: `fast-xml-parser` e `proxy-addr`; 33 altas, entre elas `express-rate-limit`, `multer`, `nodemailer`) e 31 no frontend (1 crítica: `next`). O `proxy-addr` e o `express-rate-limit` enfraquecem o limitador de login já endurecido (contorno por IPv4 mapeado em IPv6).
+      Medido: 16/12/2026, `npm audit --omit=dev` em `backend` e `frontend`.
+      Em uma frase: dependências com falha conhecida, algumas na superfície exposta (limitador, upload, e-mail, Next).
+      Decisão pedida: Só executar; atualizações que quebram compatibilidade (`exceljs`, `zod`) viram avaliação própria.
+      Se nada for feito: o limitador de requisições pode ser contornado e o Next fica sujeito a negação de serviço.
+      O que muda: `package.json` e lockfiles do backend e do frontend; sem mudança de comportamento.
+      Feito quando: `npm audit --omit=dev` não mostra crítica nem alta alcançável nos dois pacotes (o que sobrar fica listado com motivo), a suíte do backend, o lint, o build e o Playwright passam, e a versão nova está no ar.
+      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16**
+      **Impacto: 3 · Urgência: 3 · Tendência: 3 · Esforço: 2 · Confiança: alta**
+      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
 - [/] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
       Pedido do Daniel em 12/12/2026. A fábrica costuma atrasar a produção, e os vendedores precisam
       acompanhar quando ela de fato liberou o pedido para entrega. Hoje isso é anotado à mão na planilha,

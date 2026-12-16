@@ -1,61 +1,123 @@
 // =====================================================
-// Testes de Integração - GET /api/intercom/mini
+// Testes de Integração - GET /api/intercom/mini (bilhete por pessoa)
 // =====================================================
 
 const request = require('supertest');
 const { createTestApp, createMockPool, generateTestToken } = require('../testHelper');
 const intercomRoutes = require('../../src/routes/intercom');
 
+const ENV = ['INTERCOM_MINI_TOKEN', 'INTERCOM_URL'];
+
 describe('GET /api/intercom/mini', () => {
     let app;
+    let mockPool;
     let token;
-    const original = process.env.INTERCOM_MINI_URL;
+    const salvo = {};
+    let fetchOriginal;
+
+    const resposta = (status, corpo) => ({ status, json: async () => corpo });
 
     beforeEach(() => {
-        app = createTestApp(createMockPool());
+        mockPool = createMockPool();
+        app = createTestApp(mockPool);
         app.use('/api/intercom', intercomRoutes);
         token = generateTestToken({ id: 3, nivel: 'vendedor', pode_visualizar_todos: false });
-        delete process.env.INTERCOM_MINI_URL;
+        ENV.forEach((k) => { salvo[k] = process.env[k]; delete process.env[k]; });
+        fetchOriginal = global.fetch;
+        global.fetch = jest.fn();
     });
 
-    afterAll(() => {
-        if (original === undefined) delete process.env.INTERCOM_MINI_URL;
-        else process.env.INTERCOM_MINI_URL = original;
+    afterEach(() => {
+        ENV.forEach((k) => { if (salvo[k] === undefined) delete process.env[k]; else process.env[k] = salvo[k]; });
+        global.fetch = fetchOriginal;
     });
+
+    const chamar = () => request(app).get('/api/intercom/mini').set('Authorization', `Bearer ${token}`);
 
     it('exige login', async () => {
         const res = await request(app).get('/api/intercom/mini');
         expect(res.status).toBe(401);
     });
 
-    it('vem desligado quando a variável não existe', async () => {
-        const res = await request(app).get('/api/intercom/mini').set('Authorization', `Bearer ${token}`);
-        expect(res.status).toBe(200);
+    it('vem desligado sem o token de aplicação e nem consulta o intercom', async () => {
+        const res = await chamar();
         expect(res.body).toEqual({ ativo: false, url: null, origem: null });
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(res.headers['cache-control']).toBe('no-store');
     });
 
-    it('liga com uma URL https e devolve a origem para a checagem do postMessage', async () => {
-        process.env.INTERCOM_MINI_URL = 'https://intercom.bureau-it.com/painel?modo=compacto';
-        const res = await request(app).get('/api/intercom/mini').set('Authorization', `Bearer ${token}`);
-        expect(res.body.ativo).toBe(true);
-        expect(res.body.origem).toBe('https://intercom.bureau-it.com');
-        expect(res.body.url).toBe('https://intercom.bureau-it.com/painel?modo=compacto');
+    it('pede o bilhete com o sub da pessoa e devolve a URL do iframe', async () => {
+        process.env.INTERCOM_MINI_TOKEN = 'segredo-de-teste';
+        mockPool.query.mockResolvedValueOnce({ rows: [{ bit_auth_sub: 'sub-wilson' }] });
+        global.fetch.mockResolvedValueOnce(resposta(201, {
+            bilhete: 'b1', expira_em: '2026-12-16T05:00:00Z', url: '/mini?embutido=1#bilhete=b1',
+        }));
+
+        const res = await chamar();
+
+        expect(res.body).toEqual({
+            ativo: true,
+            url: 'https://intercom.bureau-it.com/mini?embutido=1#bilhete=b1',
+            origem: 'https://intercom.bureau-it.com',
+        });
+        const [alvo, opcoes] = global.fetch.mock.calls[0];
+        expect(String(alvo)).toBe('https://intercom.bureau-it.com/api/v1/internal/mini/bilhete-por-pessoa');
+        expect(opcoes.method).toBe('POST');
+        expect(opcoes.headers['X-Service-Token']).toBe('segredo-de-teste');
+        expect(JSON.parse(opcoes.body)).toEqual({ sub: 'sub-wilson' });
+        // o token nunca vai na resposta ao navegador
+        expect(JSON.stringify(res.body)).not.toContain('segredo-de-teste');
     });
 
-    it.each([
-        'http://intercom.bureau-it.com/painel',
-        'javascript:alert(1)',
-        'https://usuario:senha@intercom.bureau-it.com/painel',
-        'isso nao e url',
-    ])('recusa %s e fica desligado', async (valor) => {
-        process.env.INTERCOM_MINI_URL = valor;
-        const res = await request(app).get('/api/intercom/mini').set('Authorization', `Bearer ${token}`);
+    it('aceita a URL já absoluta da mesma origem e recusa a de outra origem', async () => {
+        process.env.INTERCOM_MINI_TOKEN = 't';
+        mockPool.query.mockResolvedValue({ rows: [{ bit_auth_sub: 's' }] });
+        global.fetch.mockResolvedValueOnce(resposta(201, { url: 'https://intercom.bureau-it.com/mini?embutido=1#bilhete=x' }));
+        expect((await chamar()).body.ativo).toBe(true);
+
+        global.fetch.mockResolvedValueOnce(resposta(201, { url: 'https://outro.exemplo.com/mini#bilhete=x' }));
+        expect((await chamar()).body.ativo).toBe(false);
+    });
+
+    it('pessoa sem vínculo com o bit-auth fica sem mini app e não consulta o intercom', async () => {
+        process.env.INTERCOM_MINI_TOKEN = 't';
+        mockPool.query.mockResolvedValueOnce({ rows: [{ bit_auth_sub: null }] });
+        const res = await chamar();
+        expect(res.body.ativo).toBe(false);
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('404 do intercom vira primeiro_acesso', async () => {
+        process.env.INTERCOM_MINI_TOKEN = 't';
+        mockPool.query.mockResolvedValueOnce({ rows: [{ bit_auth_sub: 's' }] });
+        global.fetch.mockResolvedValueOnce(resposta(404, { erro: 'pessoa_desconhecida' }));
+        const res = await chamar();
+        expect(res.body).toEqual({ ativo: false, url: null, origem: null, motivo: 'primeiro_acesso' });
+    });
+
+    it.each([401, 403, 429, 503])('%s do intercom esconde o mini app sem quebrar o ERP', async (status) => {
+        process.env.INTERCOM_MINI_TOKEN = 't';
+        mockPool.query.mockResolvedValueOnce({ rows: [{ bit_auth_sub: 's' }] });
+        global.fetch.mockResolvedValueOnce(resposta(status, { erro: 'x' }));
+        const res = await chamar();
+        expect(res.status).toBe(200);
         expect(res.body.ativo).toBe(false);
     });
 
-    it('aceita http só em localhost, para desenvolvimento', async () => {
-        process.env.INTERCOM_MINI_URL = 'http://localhost:5370/painel?modo=compacto';
-        const res = await request(app).get('/api/intercom/mini').set('Authorization', `Bearer ${token}`);
-        expect(res.body.ativo).toBe(true);
+    it('falha de rede esconde o mini app', async () => {
+        process.env.INTERCOM_MINI_TOKEN = 't';
+        mockPool.query.mockResolvedValueOnce({ rows: [{ bit_auth_sub: 's' }] });
+        global.fetch.mockRejectedValueOnce(new Error('rede'));
+        const res = await chamar();
+        expect(res.status).toBe(200);
+        expect(res.body.ativo).toBe(false);
+    });
+
+    it('recusa base http (fora de localhost) e fica desligado', async () => {
+        process.env.INTERCOM_MINI_TOKEN = 't';
+        process.env.INTERCOM_URL = 'http://intercom.bureau-it.com';
+        const res = await chamar();
+        expect(res.body.ativo).toBe(false);
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 });

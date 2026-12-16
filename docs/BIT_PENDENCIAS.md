@@ -48,72 +48,12 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: em produção, os quatro entram no ERP, abrem o mini app no menu lateral, veem só o espaço da Laticínio Quatrelati e trocam mensagens entre si em tempo real, sem alcançar nada do Bureau; o contador de não lidas aparece no menu; Modo Escuro e Sair funcionam pelo menu do usuário; há teste de tela do menu e do mini app.
       Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
       Perguntas abertas: se o painel do intercom em iframe atende ao visual esperado ou se o Daniel prefere um cliente nativo no ERP (a alternativa B do playground).
-      Onde parou (16/12/2026): feito o menu do usuário (tema, perfil e Sair saíram do rodapé; `frontend/tests/menu-usuario.spec.js`, 3 cenários passando). Feito também o mini app no ERP (v1.9.0): rota `GET /api/intercom/mini` (liga pela variável `INTERCOM_MINI_URL` do backend, sem rebuild), componente `MiniAppEquipe` entre o menu e o usuário com contador de não lidas por `postMessage` e tema na URL; 8 testes de backend e 5 de tela. Pedidos enviados em 16/12: ao bit-intercom (modo compacto, `frame-ancestors`, contador, e o risco do cookie de terceiros no iframe; o painel já tem a rota `/mini` do BIT Bar, que pode servir de base) e ao bit-auth (tenant e as quatro contas). Resposta do bit-intercom (bit-intercom-fd, 16/12): a `/mini` já existe em produção e não usa cookie de terceiros; o ERP troca um token de serviço por um bilhete de uso único (60 s) em `POST /api/v1/internal/mini/bilhete` e o iframe abre `https://intercom.bureau-it.com/mini?embutido=1#bilhete=...`; os recados são `{origem:'bit-intercom', estado:'nao-lidas'|'pronto'|'sem-sessao'}`. O componente já fala esse contrato (9 cenários de tela). Falta: (1) a decisão do Daniel sobre quem pede o bilhete (um token de serviço por pessoa, guardado cifrado pelo ERP, ou uma rota nova no intercom em que um token do ERP pede bilhete para alguém do mesmo espaço); (2) o backend do ERP pedir o bilhete (hoje `GET /api/intercom/mini` devolve a URL fixa de `INTERCOM_MINI_URL`); (3) o tenant da Quatrelati (card 17tr6jhb8x2 do bit-intercom, login por espaço em 17/12 e dois tenants ponta a ponta em 18/12); (4) `https://erp.laticinioquatrelati.com.br` em `INTERCOM_MINI_ORIGENS_EMBUTIDAS` no .env do intercom; (5) a prova com os quatro.
+      Onde parou (16/12/2026): feito o menu do usuário (tema, perfil e Sair saíram do rodapé; `frontend/tests/menu-usuario.spec.js`, 3 cenários passando). Feito também o mini app no ERP (v1.9.0): rota `GET /api/intercom/mini` (liga pela variável `INTERCOM_MINI_URL` do backend, sem rebuild), componente `MiniAppEquipe` entre o menu e o usuário com contador de não lidas por `postMessage` e tema na URL; 8 testes de backend e 5 de tela. Pedidos enviados em 16/12: ao bit-intercom (modo compacto, `frame-ancestors`, contador, e o risco do cookie de terceiros no iframe; o painel já tem a rota `/mini` do BIT Bar, que pode servir de base) e ao bit-auth (tenant e as quatro contas). Resposta do bit-intercom (bit-intercom-fd, 16/12): a `/mini` já existe em produção e não usa cookie de terceiros; o ERP troca um token de serviço por um bilhete de uso único (60 s) em `POST /api/v1/internal/mini/bilhete` e o iframe abre `https://intercom.bureau-it.com/mini?embutido=1#bilhete=...`; os recados são `{origem:'bit-intercom', estado:'nao-lidas'|'pronto'|'sem-sessao'}`. O componente já fala esse contrato (9 cenários de tela). Decisão do Daniel (16/12): rota nova no intercom, em que um token do ERP pede bilhete para alguém do mesmo espaço (pedida ao bit-intercom-fd). Resposta do bit-auth (16/12): o tenant `quatrelati` ("Laticínio Quatrelati") já existe e tem Daniel, Fabrício e Wilson, também na ACL do client `quatrelati-erp`; a Cida da Quatrelati ainda não está (a única conta com esse nome é `cida.cambria@bureau-it.com`, e falta o Daniel confirmar se é ela); o client `bit-intercom-painel` ainda não está vinculado ao tenant, e o bit-auth recomenda vincular junto com a entrega do multi-tenant do intercom, para ninguém entrar no espaço do Bureau antes. Falta: (1) o contrato da rota nova do bit-intercom (um token de serviço por pessoa, guardado cifrado pelo ERP, ou uma rota nova no intercom em que um token do ERP pede bilhete para alguém do mesmo espaço); (2) o backend do ERP pedir o bilhete (hoje `GET /api/intercom/mini` devolve a URL fixa de `INTERCOM_MINI_URL`); (3) o tenant da Quatrelati (card 17tr6jhb8x2 do bit-intercom, login por espaço em 17/12 e dois tenants ponta a ponta em 18/12); (4) `https://erp.laticinioquatrelati.com.br` em `INTERCOM_MINI_ORIGENS_EMBUTIDAS` no .env do intercom; (5) a prova com os quatro.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 8h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 2 · Tendência: 1 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhjmqa>
-- [/] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`**
-      Achado no smoke test de 16/12/2026: depois de `db/init.sql` e das migrações 001 a 011 num Postgres 15 limpo, as colunas `pedidos.cancelado` e `pedidos.is_orcamento` não existem, e as rotas e as abas Orçamentos e Cancelados dependem delas. A produção funciona só porque o banco veio de um dump. Pode haver outras colunas na mesma situação.
-      Medido: 16/12/2026, container postgres:15-alpine descartável; `npm run test:schema` só passou 8/8 depois de criar as duas colunas à mão.
-      Em uma frase: o repositório não reconstrói um banco funcional, e uma recuperação ou um ambiente novo quebraria as abas Orçamentos e Cancelados.
-      Decisão pedida: Só executar.
-      Se nada for feito: recuperar o sistema a partir do repositório, ou subir um ambiente de teste, entrega um banco sem colunas que o código usa.
-      O que muda: nova migração `012` com as colunas que faltam (idempotente, ajustada ao que a produção já tem), `init.sql` alinhado e um teste que cria o banco do zero e compara com as colunas que o código usa; a produção não é alterada, só confirmada.
-      Feito quando: um banco novo criado só com `init.sql` e as migrações passa em `npm run test:schema` sem ajuste manual, e a comparação com o schema de produção (somente leitura) não aponta coluna faltando.
-      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
-      Onde parou (16/12/2026): pronto na branch `fix/qualidade-11-14`, sem deploy. Provado em Postgres 15 descartável: init.sql mais as 12 migrações sem erro, migração 012 duas vezes sem erro, 18 testes de schema passando (10 novos, `backend/tests/schema/banco-do-zero.schema.test.js`). Faltam o deploy da 1.8.1 (pelo bit-infra, com dump antes) e conferir em produção que a migração 012 não mudou nada. A comparação com o schema de produção (somente leitura) não foi feita: o Mac não alcança o servidor.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 3h · Prazo: 2026-12-16**
-      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: alta**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
-      ClickUp: <https://app.clickup.com/t/17tr6jhjmmk>
-- [/] **12 · Remover ou proteger a rota pública `POST /api/contact`**
-      Achado no smoke test de 16/12/2026: a rota não exige login, não tem limitador de requisições e envia e-mail com campos livres (nome, empresa, e-mail, telefone, mensagem) sem limite de tamanho nem limpeza de quebras de linha. O serviço `site`, que a usaria, não existe no compose do `cambrasair`; parece sobra.
-      Medido: 16/12/2026, em produção, corpo vazio devolveu 400; sem login a rota responde.
-      Em uma frase: uma rota de e-mail aberta na internet pode ser usada para enviar spam em nome do domínio.
-      Decisão pedida: Só executar; se a rota não tem uso, remove.
-      Se nada for feito: qualquer pessoa pode disparar e-mails pelo ERP, com risco para a reputação do remetente.
-      O que muda: a rota sai (ou ganha limitador, limite de tamanho e limpeza de quebras de linha); nada mais é tocado.
-      Feito quando: sem login a rota responde 404 (ou 429 após o limite, e 400 com campo acima do tamanho), com teste automatizado, e a conferência em produção após o deploy.
-      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
-      Onde parou (16/12/2026): a rota ficou e foi endurecida, não removida (nenhum repositório de ~/bit-apps a chama, mas o site institucional pode estar fora da máquina): 5 pedidos por IP a cada 15 min, limite por campo, caracteres de controle limpos, HTML do e-mail escapado; 7 testes novos. Falta o deploy e a conferência em produção (6ª chamada devolve 429). Se o Daniel confirmar que ninguém a usa, remover é um passo curto.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 1h · Prazo: 2026-12-16**
-      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 1 · Confiança: alta**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhjmmq>
-- [/] **13 · Cabeçalhos de segurança nas páginas do frontend**
-      Achado no smoke test de 16/12/2026: as respostas da API trazem os cabeçalhos do helmet (HSTS, CSP, X-Frame-Options, nosniff), mas as páginas HTML do Next.js não trazem nenhum.
-      Medido: 16/12/2026, `curl -I` em `/login` e `/pedidos` em produção.
-      Em uma frase: as telas podem ser embutidas em outro site e não têm política de conteúdo nem HSTS.
-      Decisão pedida: Só executar.
-      Se nada for feito: as telas ficam sem a proteção contra clickjacking e injeção que a API já tem.
-      O que muda: `headers()` em `frontend/next.config.js` com CSP compatível com as telas, X-Frame-Options, nosniff, Referrer-Policy e HSTS; nada de regra de negócio.
-      Feito quando: `curl -I` das páginas em produção mostra os cabeçalhos, o login e a lista de pedidos seguem abrindo, e a impressão A4 e o tema escuro continuam funcionando.
-      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
-      Onde parou (16/12/2026): `headers()` em `frontend/next.config.js`, conferido com curl num build local (seis cabeçalhos em /login e /pedidos). A CSP ficou restrita a frame-ancestors, base-uri, form-action e object-src; a completa (script-src, img-src) pede mapear Leaflet, OpenStreetMap, Google Fonts, ViaCEP, IBGE e Gravatar e usar nonce, e vira pendência própria. Falta o deploy e o `curl -I` em produção.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-16**
-      **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 1 · Confiança: alta**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhjmmt>
-- [/] **14 · Atualizar as dependências com vulnerabilidade crítica ou alta**
-      Achado no smoke test de 16/12/2026: `npm audit --omit=dev` aponta 44 vulnerabilidades no backend (2 críticas: `fast-xml-parser` e `proxy-addr`; 33 altas, entre elas `express-rate-limit`, `multer`, `nodemailer`) e 31 no frontend (1 crítica: `next`). O `proxy-addr` e o `express-rate-limit` enfraquecem o limitador de login já endurecido (contorno por IPv4 mapeado em IPv6).
-      Medido: 16/12/2026, `npm audit --omit=dev` em `backend` e `frontend`.
-      Em uma frase: dependências com falha conhecida, algumas na superfície exposta (limitador, upload, e-mail, Next).
-      Decisão pedida: Só executar; atualizações que quebram compatibilidade (`exceljs`, `zod`) viram avaliação própria.
-      Se nada for feito: o limitador de requisições pode ser contornado e o Next fica sujeito a negação de serviço.
-      O que muda: `package.json` e lockfiles do backend e do frontend; sem mudança de comportamento.
-      Feito quando: `npm audit --omit=dev` não mostra crítica nem alta alcançável nos dois pacotes (o que sobrar fica listado com motivo), a suíte do backend, o lint, o build e o Playwright passam, e a versão nova está no ar.
-      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
-      Onde parou (16/12/2026): backend de 44 para 9 vulnerabilidades, sem crítica; frontend de 31 para 13, sem crítica. Sobram no backend o exceljs (o audit só propõe baixar para a 1.7.0; a falha está no unzipper ao extrair zip, e o código só escreve planilha) e no frontend o zod (correção só na versão 4, que muda cinco formulários) e postcss e next-pwa (só rodam no build). Backend 23 suítes e 432 testes, Playwright 21 cenários, lint e build ok. Falta o deploy da 1.8.1.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16**
-      **Impacto: 3 · Urgência: 3 · Tendência: 3 · Esforço: 2 · Confiança: alta**
-      **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
-      ClickUp: <https://app.clickup.com/t/17tr6jhjmmu>
 - [/] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
       Pedido do Daniel em 12/12/2026. A fábrica costuma atrasar a produção, e os vendedores precisam
       acompanhar quando ela de fato liberou o pedido para entrega. Hoje isso é anotado à mão na planilha,
@@ -199,6 +139,14 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Resolvidas
 
+- [x] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`** · PR #17 mesclada (`3aa608b`), em produção na 1.8.1 (`c6d1d37`, 16/12/2026, 02:05 GMT-3): migração `012` rodou com `ON_ERROR_STOP` e saiu 0, imprimiu NOTICE nas colunas e na tabela que já existiam e criou os dois índices; colunas e `pedido_sequencias` conferidas no banco; em Postgres 15 descartável, `init.sql` mais 12 migrações sem erro e 18 testes de schema passando (`backend/tests/schema/banco-do-zero.schema.test.js`). Produção tinha `pedidos` vazia, então o backfill não mexeu em nada · Consumido: 2h30
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmk>
+- [x] **12 · Remover ou proteger a rota pública `POST /api/contact`** · PR #17 (`3aa608b`), em produção na 1.8.1: a rota ficou e foi endurecida (5 por IP a cada 15 min, limite por campo, caracteres de controle limpos, HTML do e-mail escapado). Do Mac, seis POST vazios deram 400×5 e 429; de outro IP (EC2) o POST deu 400, então o limite é por IP e não global; 7 testes novos. Remover de vez fica à espera de o Daniel confirmar que o site institucional não a usa · Consumido: 1h
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmq>
+- [x] **13 · Cabeçalhos de segurança nas páginas do frontend** · PR #17 (`3aa608b`), em produção na 1.8.1: `curl -I` em `/login` e `/pedidos` mostra os seis cabeçalhos, cada um uma vez (CSP restrita, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy e HSTS de um ano). A CSP completa (`script-src`, `img-src`) não entrou, por depender de mapear Leaflet, OpenStreetMap, Google Fonts, ViaCEP, IBGE e Gravatar e de nonce no Next · Consumido: 1h
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmt>
+- [x] **14 · Atualizar as dependências com vulnerabilidade crítica ou alta** · PRs #17 e #18 (`3aa608b`, `c6d1d37`), em produção na 1.8.1: backend de 44 para 9 vulnerabilidades e frontend de 31 para 13, nenhuma crítica; nodemailer 10.6.7, sharp 0.35.6 e next 15.5.31. Sobram o exceljs (só escreve planilha, o unzipper não é alcançável), o zod (correção só na versão 4) e postcss e next-pwa (só no build). O deploy falhou uma vez no `npm ci` do Docker por lock gerado com npm mais novo; regenerado com o npm 10 e provado com `docker build` · Consumido: 2h
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmmu>
 - [x] **5 · DataTable único para as quatro tabelas do ERP** · PR #10 mesclada (`9cc8ae7`); em produção, 1.6.0: lint e build sem erro, 10 cenários de Playwright passando, e o Daniel conferiu as telas Pedidos, Clientes e Atividades em produção em 12/12/2026 · Consumido: 6h
       ClickUp: <https://app.clickup.com/t/17tr6jhhkny>
 - [x] **6 · Endpoint de exportação CSV completa do log de atividades** · PR #10 mesclada (`9cc8ae7`); 49 testes de logs e csv passando (403 para admin, 401 sem login, cabeçalho de download), e o Daniel conferiu o CSV do log em produção em 12/12/2026 · Consumido: 2h

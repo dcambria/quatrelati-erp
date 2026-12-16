@@ -38,6 +38,21 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [/] **16 · Corrigir o banco: níveis vendedor e visualizador, e as colunas de log que faltam**
+      Achado no smoke real de 16/12/2026 (Postgres, backend e frontend de verdade, `backend/tests/smoke/`), confirmado contra o `pg_dump --schema-only` da produção do mesmo dia: a restrição `usuarios_nivel_check` aceita só `superadmin`, `admin` e `user`, mas a tela de Usuários, a validação e o padrão de criação usam `vendedor` e `visualizador`; em produção há 1 superadmin e 2 admin, nenhum vendedor. Também faltam no repositório `activity_logs.country` (o INSERT do log grava nela, o erro era engolido e nenhuma atividade ficava registrada num banco novo) e quatro colunas de `error_logs`.
+      Medido: 16/12/2026, comparação do esquema de produção (`/Users/dcambria/bit-apps/_dados/quatrelati-esquema-20261216.sql`) com o construído por `init.sql` mais as migrações; `SELECT nivel, count(*) FROM usuarios` em produção devolveu admin 2 e superadmin 1.
+      Em uma frase: o ERP não consegue cadastrar um vendedor nem um visualizador, e o histórico de atividades pode não estar gravando, porque o banco e o código discordam.
+      Decisão pedida: Aprovar a migração `013` em produção: ela alarga a restrição de nível (só passa a permitir valores novos, nenhuma linha muda) e o resto é no-op lá. Decidir também o nível de Wilson, Cida e Fabricio (vendedor ou admin) quando forem cadastrados.
+      Se nada for feito: criar usuário pela tela de Usuários (padrão vendedor) dá erro no banco, e só admin e superadmin conseguem usar o sistema.
+      O que muda: migração `013` idempotente e `init.sql` alinhado; teste de esquema que confere colunas, a restrição de nível e o INSERT do log; produção só muda a restrição de nível.
+      Feito quando: em produção a restrição aceita os cinco níveis, um usuário vendedor se cadastra pela tela de Usuários, e a liberação de um pedido deixa uma linha em Atividades; o diff do esquema de produção contra o do repositório mostra só diferenças que não afetam o código.
+      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje", para o conjunto de pendências do dia).
+      Perguntas abertas: o nível de Wilson, Cida e Fabricio.
+      Onde parou (16/12/2026): migração 013 escrita e `init.sql` alinhado; teste de esquema com 21 testes passando contra Postgres 15 (013 rodada duas vezes sem erro). Falta a aprovação do Daniel para a 013 em produção e o deploy pelo bit-infra, com dump antes.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-16**
+      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 1 · Confiança: alta**
+      **Espera: decisão · Sintoma: silencioso · Aconteceu: sim · Reversível: sim · Risco: baixo**
 - [/] **15 · Mini app de chat da equipe no menu lateral do ERP, via bit-intercom**
       Pedido do Daniel em 16/12/2026, na sessão quatrelati-erp: "implemente o mini painel do bit-intercom na lateral do erp para que a equipe possa se comunicar a partir do multi tenant do bit-intercom. ficarao wilson, cida, daniel e fabricio no tenant da Laticinio Quatrelati". Depois de ver três abordagens no playground `docs/playground-mini-painel-intercom.html`, ele escolheu outra: "quero o mini app igual do bit-pendencias, integrado no menu da esquerda" (na área vazia entre o menu e o usuário) e "Compacte modo escuro/claro e sair no menu do usuario". Os e-mails de Wilson, Cida e Fabricio já existem no bit-auth (resposta do Daniel).
       Medido: 16/12/2026, lendo `~/bit-apps/bit-intercom/docs/BIT_PENDENCIAS.md`: o multi-tenant do bit-intercom (17tr6jhb8x2) ainda não está no ar, com prazo de 21 a 23/12; o messenger existente (`messenger/`) é o widget de visitante, e o chat da equipe só existe no painel completo.
@@ -68,6 +83,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
       Perguntas abertas: nenhuma.
       Onde parou (13/12/2026): em produção desde as 15:20 (GMT-3), versão 1.8.0, commit `4033121` (PR #14 mesclada). O bit-infra rodou o dump `pre-1.8.0-20261213-151226.sql.gz` (54.319 bytes), guardou as imagens `antes-1-8-0` para rollback e aplicou a migração 011 (colunas `liberado_em` e `liberado_por` e o índice, conferidos no `\d pedidos`). Conferido por mim pela URL pública: `/api/health` com `versao` 1.8.0, `PATCH /api/pedidos/1/liberar` e `/desfazer-liberacao` dando 401 sem login, `/pedidos` 200. Falta só o Daniel marcar um pedido como liberado de verdade, com login, para fechar. A tabela `pedidos` está vazia em produção, coerente com a decisão de não migrar a planilha.
+      Onde parou (16/12/2026, smoke): Smoke real em 16/12/2026 (Postgres, backend e frontend de verdade, só o login trocado por cookie; `backend/tests/smoke/rodar-smoke.sh`): 6 cenários passando. Provado: vendedor libera pelo botão, o banco guarda `liberado_em` e `liberado_por`, a data de entrega fica, o log de atividades registra; desfazer limpa os dois; visualizador recebe botão apagado e 403 sem mexer no banco; sem login 401; admin entregar também libera. Falta só o Daniel conferir em produção, onde o login passa pelo bit-auth.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
@@ -89,6 +105,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
       Perguntas abertas: nenhuma. Decisão do Daniel em 12/12/2026: os dados da planilha não são migrados, o sistema começa do zero; o playground usa dados de exemplo só para o visual.
       Onde parou (13/12/2026): em produção desde as 15:20 (GMT-3), versão 1.8.0 (PR #14 mesclada, junto com a pendência 9): lista da tela e impressão A4 paisagem (botão Imprimir, estilo "zebra suave"). Provado antes do deploy: lint e build sem erro, 21 cenários de Playwright e um PDF gerado em modo de impressão com 50 pedidos (A4 paisagem, 3 folhas, cabeçalho repetido). Não conferido: papel de verdade, Safari e Firefox (o "Folha n de N" usa margem de página do Chrome) e a tela com pedidos reais, já que a tabela está vazia. Falta o Daniel cadastrar um pedido, olhar a lista e imprimir uma folha.
+      Onde parou (16/12/2026, smoke): Smoke real em 16/12/2026 (Postgres, backend e frontend de verdade, só o login trocado por cookie; `backend/tests/smoke/rodar-smoke.sh`): 6 cenários passando. Provado: a folha sai como PDF A4 paisagem, com a faixa do mês, os liberados primeiro, o entregue por último e o TOTAL GERAL, e o texto LIBERADO. Falta só o Daniel conferir a impressão no papel.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12 · Depende de: 17tr6jhhm5y**
       **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**

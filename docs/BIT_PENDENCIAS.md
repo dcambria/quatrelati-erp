@@ -48,11 +48,12 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: em produção, os quatro entram no ERP, abrem o mini app no menu lateral, veem só o espaço da Laticínio Quatrelati e trocam mensagens entre si em tempo real, sem alcançar nada do Bureau; o contador de não lidas aparece no menu; Modo Escuro e Sair funcionam pelo menu do usuário; há teste de tela do menu e do mini app.
       Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
       Perguntas abertas: se o painel do intercom em iframe atende ao visual esperado ou se o Daniel prefere um cliente nativo no ERP (a alternativa B do playground).
-      Onde parou (16/12/2026): feito o menu do usuário (tema, perfil e Sair saíram do rodapé; `frontend/tests/menu-usuario.spec.js`, 3 cenários passando). Falta o mini app: pedidos ao bit-intercom e ao bit-auth, depois a área no menu lateral. A ligação em produção espera o tenant da Quatrelati no bit-intercom.
+      Onde parou (16/12/2026): feito o menu do usuário (tema, perfil e Sair saíram do rodapé; `frontend/tests/menu-usuario.spec.js`, 3 cenários passando). Feito também o mini app no ERP (v1.9.0): rota `GET /api/intercom/mini` (liga pela variável `INTERCOM_MINI_URL` do backend, sem rebuild), componente `MiniAppEquipe` entre o menu e o usuário com contador de não lidas por `postMessage` e tema na URL; 8 testes de backend e 5 de tela. Pedidos enviados em 16/12: ao bit-intercom (modo compacto, `frame-ancestors`, contador, e o risco do cookie de terceiros no iframe; o painel já tem a rota `/mini` do BIT Bar, que pode servir de base) e ao bit-auth (tenant e as quatro contas). Falta: as respostas deles, o `INTERCOM_MINI_URL` no ambiente de produção (pedido ao bit-infra quando houver URL) e a prova com os quatro.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 8h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 2 · Tendência: 1 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmqa>
 - [/] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`**
       Achado no smoke test de 16/12/2026: depois de `db/init.sql` e das migrações 001 a 011 num Postgres 15 limpo, as colunas `pedidos.cancelado` e `pedidos.is_orcamento` não existem, e as rotas e as abas Orçamentos e Cancelados dependem delas. A produção funciona só porque o banco veio de um dump. Pode haver outras colunas na mesma situação.
       Medido: 16/12/2026, container postgres:15-alpine descartável; `npm run test:schema` só passou 8/8 depois de criar as duas colunas à mão.

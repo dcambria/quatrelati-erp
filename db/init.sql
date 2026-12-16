@@ -85,10 +85,19 @@ CREATE TABLE pedidos (
     entregue BOOLEAN DEFAULT false,
     liberado_em TIMESTAMP,
     liberado_por INTEGER REFERENCES usuarios(id),
+    is_orcamento BOOLEAN NOT NULL DEFAULT false,
+    cancelado BOOLEAN NOT NULL DEFAULT false,
+    motivo_cancelamento TEXT,
     observacoes TEXT,
     created_by INTEGER REFERENCES usuarios(id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Sequencial do número do pedido por mês ("AAMM" para pedidos, "OAAMM" para orçamentos)
+CREATE TABLE pedido_sequencias (
+    ano_mes VARCHAR(10) PRIMARY KEY,
+    ultimo_sequencial INTEGER NOT NULL DEFAULT 0
 );
 
 -- Itens de Pedido (múltiplos produtos por pedido)
@@ -401,3 +410,16 @@ BEGIN
     RAISE NOTICE 'Pedidos: %', v_pedidos;
     RAISE NOTICE '====================================';
 END $$;
+
+-- Alinha o sequencial aos números dos pedidos de exemplo (mesma conta da migração 012)
+INSERT INTO pedido_sequencias (ano_mes, ultimo_sequencial)
+SELECT chave, MAX(seq) FROM (
+    SELECT CASE WHEN numero_pedido LIKE 'O%' THEN left(numero_pedido, 5) ELSE left(numero_pedido, 4) END AS chave,
+           CASE WHEN numero_pedido LIKE 'O%' THEN substr(numero_pedido, 6)::int ELSE substr(numero_pedido, 5)::int END AS seq
+    FROM pedidos
+    WHERE numero_pedido ~ '^O?[0-9]{4}[0-9]+$'
+) s
+GROUP BY chave
+ON CONFLICT (ano_mes) DO UPDATE
+    SET ultimo_sequencial = GREATEST(pedido_sequencias.ultimo_sequencial, EXCLUDED.ultimo_sequencial);
+

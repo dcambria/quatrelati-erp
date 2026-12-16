@@ -1,6 +1,6 @@
 {
   "name": "quatrelati-api",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "API do Sistema de Gestão de Pedidos - Laticínio Quatrelati",
   "main": "src/server.js",
   "scripts": {
@@ -28,10 +28,10 @@
     "helmet": "^8.1.0",
     "morgan": "^1.10.0",
     "multer": "^2.0.2",
-    "nodemailer": "^7.0.12",
+    "nodemailer": "^10.6.7",
     "pdfkit": "^0.17.2",
     "pg": "^8.12.0",
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "eslint": "^9.39.2",

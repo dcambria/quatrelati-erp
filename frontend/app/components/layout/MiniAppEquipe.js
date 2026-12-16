@@ -1,5 +1,6 @@
 // =====================================================
 // MiniAppEquipe - Chat da equipe (bit-intercom) no menu lateral
+// v1.1.0 - Contrato real da /mini: bilhete de uso único e recados com origem bit-intercom
 // v1.0.0 - Painel compacto do bit-intercom embutido; liga por INTERCOM_MINI_URL no backend
 // =====================================================
 //
@@ -7,54 +8,59 @@
 // quando GET /api/intercom/mini devolve ativo. O iframe fica montado mesmo recolhido, para o
 // contador de não lidas continuar andando (o painel avisa por postMessage).
 //
-// Contrato com o painel compacto (pedido à sessão do bit-intercom):
-//   painel -> ERP: { tipo: 'bit-intercom:nao-lidas', total: number }
-//   ERP -> painel: o tema vai na URL (?tema=claro|escuro)
-// A origem da mensagem é checada contra a origem devolvida pelo backend.
+// Contrato com a /mini do bit-intercom (docs/api/contrato-servico.md, seção 7, no bit-intercom):
+//   - sem cookie: o servidor do ERP troca um token de serviço por um bilhete de uso único
+//     (vale 60 s) e devolve a URL do iframe com o bilhete no fragmento (#bilhete=...);
+//   - painel -> ERP, por postMessage, sempre com origem 'bit-intercom':
+//       { estado: 'pronto', usuario }, { estado: 'sem-sessao', motivo },
+//       { estado: 'nao-lidas', total }
+// O bilhete só serve uma vez: por isso a URL do iframe não muda depois de montada (nada de
+// parâmetro de tema na URL, que recarregaria o quadro e gastaria o bilhete). Se o painel
+// avisa 'sem-sessao', o ERP pede um bilhete novo uma vez. A origem é checada contra a que
+// o backend informou.
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle, ChevronDown } from 'lucide-react';
-import { useTheme } from '../../contexts/ThemeContext';
 
 const CHAVE_ABERTO = 'quatrelati_mini_equipe_aberto';
 
 export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLateral }) {
-  const { theme } = useTheme();
   const [config, setConfig] = useState(null);
   const [aberto, setAberto] = useState(true);
   const [naoLidas, setNaoLidas] = useState(0);
+  const renovou = useRef(false);
 
-  useEffect(() => {
-    let vivo = true;
+  const carregar = useCallback(() => {
     fetch('/api/intercom/mini')
       .then((r) => (r.ok ? r.json() : null))
-      .then((c) => { if (vivo && c?.ativo) setConfig(c); })
+      .then((c) => { if (c?.ativo) setConfig(c); })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    carregar();
     try {
       if (localStorage.getItem(CHAVE_ABERTO) === 'false') setAberto(false);
     } catch { /* sem localStorage */ }
-    return () => { vivo = false; };
-  }, []);
+  }, [carregar]);
 
   useEffect(() => {
     if (!config) return undefined;
     const ouvir = (e) => {
       if (e.origin !== config.origem) return;
-      if (e.data?.tipo === 'bit-intercom:nao-lidas' && Number.isFinite(e.data.total)) {
+      if (e.data?.origem !== 'bit-intercom') return;
+      if (e.data.estado === 'nao-lidas' && Number.isFinite(e.data.total)) {
         setNaoLidas(Math.max(0, Math.floor(e.data.total)));
+      } else if (e.data.estado === 'sem-sessao' && !renovou.current) {
+        // O bilhete venceu ou já foi usado: pede outro, uma vez só, para não entrar em laço
+        renovou.current = true;
+        carregar();
       }
     };
     window.addEventListener('message', ouvir);
     return () => window.removeEventListener('message', ouvir);
-  }, [config]);
-
-  const src = useMemo(() => {
-    if (!config) return null;
-    const u = new URL(config.url);
-    u.searchParams.set('tema', theme === 'dark' ? 'escuro' : 'claro');
-    return u.toString();
-  }, [config, theme]);
+  }, [config, carregar]);
 
   if (!config) return null;
 
@@ -108,7 +114,7 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
       <div className={aberto && !recolhidaLateral ? 'block' : 'hidden'}>
         <iframe
           title="Chat da equipe"
-          src={src}
+          src={config.url}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
           allow="clipboard-write"
           loading="lazy"

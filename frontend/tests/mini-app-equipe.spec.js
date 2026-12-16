@@ -9,7 +9,7 @@ const { test, expect } = require('@playwright/test');
 const ORIGEM = 'https://intercom.test';
 const PAINEL = `${ORIGEM}/mini?embutido=1#bilhete=bilhete-de-teste`;
 
-async function simular(page, { mini = true } = {}) {
+async function simular(page, { mini = true, motivo = null } = {}) {
   const estado = { chamadasApiMini: 0 };
   const usuario = { id: 7, nome: 'Wilson Teste', email: 'wilson@example.com', nivel: 'vendedor', is_vendedor: true, pode_visualizar_todos: true };
   await page.addInitScript((chave) => localStorage.setItem(chave, 'true'), `quatrelati_tour_completed_${usuario.id}`);
@@ -24,7 +24,7 @@ async function simular(page, { mini = true } = {}) {
     if (caminho === '/auth/cabecalho/apps') return json({ disponivel: true, apps: [] });
     if (caminho === '/auth/me') return json({ user: usuario });
     if (caminho === '/intercom/mini') { estado.chamadasApiMini++; }
-    if (caminho === '/intercom/mini') return json(mini ? { ativo: true, url: PAINEL, origem: ORIGEM } : { ativo: false, url: null, origem: null });
+    if (caminho === '/intercom/mini') return json(mini ? { ativo: true, url: PAINEL, origem: ORIGEM } : { ativo: false, url: null, origem: null, ...(motivo ? { motivo } : {}) });
     if (caminho === '/pedidos') return json({ pedidos: [], totais: {}, pagination: { page: 1, limit: 50, total: 0, totalPages: 1 } });
     if (caminho === '/clientes') return json({ clientes: [] });
     if (caminho === '/produtos') return json({ produtos: [] });
@@ -69,6 +69,13 @@ test.describe('Mini app de chat da equipe', () => {
     if (process.env.CAPTURA) await page.screenshot({ path: process.env.CAPTURA });
   });
 
+  test('pessoa que ainda não entrou no intercom vê a orientação, sem painel', async ({ page }) => {
+    await simular(page, { mini: false, motivo: 'primeiro_acesso' });
+    await page.goto('/pedidos');
+    await expect(secao(page)).toContainText('entre uma vez no bit-intercom');
+    await expect(secao(page).locator('iframe')).toHaveCount(0);
+  });
+
   test('mensagem de outra origem é ignorada', async ({ page }) => {
     await simular(page);
     await page.goto('/pedidos');
@@ -102,8 +109,8 @@ test.describe('Mini app de chat da equipe', () => {
     expect(estado.chamadasApiMini).toBe(antes);
     await page.frameLocator('aside iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'bilhete_invalido' }, '*'));
     await expect.poll(() => estado.chamadasApiMini).toBe(antes + 1);
-    await page.frameLocator('aside iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'bilhete_invalido' }, '*'));
-    await page.waitForTimeout(300);
+    await page.frameLocator('aside iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'sessao_encerrada' }, '*'));
+    await expect(secao(page).getByRole('status')).toContainText('Recarregue a página');
     expect(estado.chamadasApiMini).toBe(antes + 1);
   });
 

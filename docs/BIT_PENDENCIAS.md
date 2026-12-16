@@ -47,12 +47,13 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       O que muda: migração `013` idempotente e `init.sql` alinhado; teste de esquema que confere colunas, a restrição de nível e o INSERT do log; produção só muda a restrição de nível.
       Feito quando: em produção a restrição aceita os cinco níveis, um usuário vendedor se cadastra pela tela de Usuários, e a liberação de um pedido deixa uma linha em Atividades; o diff do esquema de produção contra o do repositório mostra só diferenças que não afetam o código.
       Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje", para o conjunto de pendências do dia).
-      Perguntas abertas: o nível de Wilson, Cida e Fabricio.
-      Onde parou (16/12/2026): migração 013 escrita e `init.sql` alinhado; teste de esquema com 21 testes passando contra Postgres 15 (013 rodada duas vezes sem erro). Falta a aprovação do Daniel para a 013 em produção e o deploy pelo bit-infra, com dump antes.
+      Perguntas abertas: nenhuma. Níveis decididos pelo Daniel em 16/12/2026: Daniel superadmin, Fabrício admin (suporte técnico), Wilson vendedor (o único por enquanto); Cida não entra no ERP, só no chat do bit-intercom.
+      Onde parou (16/12/2026): 1.9.1 em produção às 12:18 (GMT-3), commit `543eed0`, dump `pre-1.9.1-20261216-121005.sql.gz`, imagens de volta `antes-1-9-1`. A 013 rodou com rc=0 e `usuarios_nivel_check` aceita os cinco níveis (conferido pelo bit-infra); de fora: `/api/health` 1.9.1, seis cabeçalhos em `/login`, `/api/intercom/mini` e `/api/pedidos` sem login dão 401. Falta cadastrar o Wilson como vendedor e o Fabrício como admin pela tela de Usuários (superadmin) e ver uma liberação de pedido gerar linha em Atividades.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 1 · Confiança: alta**
       **Espera: decisão · Sintoma: silencioso · Aconteceu: sim · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmv8>
 - [/] **15 · Mini app de chat da equipe no menu lateral do ERP, via bit-intercom**
       Pedido do Daniel em 16/12/2026, na sessão quatrelati-erp: "implemente o mini painel do bit-intercom na lateral do erp para que a equipe possa se comunicar a partir do multi tenant do bit-intercom. ficarao wilson, cida, daniel e fabricio no tenant da Laticinio Quatrelati". Depois de ver três abordagens no playground `docs/playground-mini-painel-intercom.html`, ele escolheu outra: "quero o mini app igual do bit-pendencias, integrado no menu da esquerda" (na área vazia entre o menu e o usuário) e "Compacte modo escuro/claro e sair no menu do usuario". Os e-mails de Wilson, Cida e Fabricio já existem no bit-auth (resposta do Daniel).
       Medido: 16/12/2026, lendo `~/bit-apps/bit-intercom/docs/BIT_PENDENCIAS.md`: o multi-tenant do bit-intercom (17tr6jhb8x2) ainda não está no ar, com prazo de 21 a 23/12; o messenger existente (`messenger/`) é o widget de visitante, e o chat da equipe só existe no painel completo.

@@ -38,6 +38,21 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [/] **15 · Mini app de chat da equipe no menu lateral do ERP, via bit-intercom**
+      Pedido do Daniel em 16/12/2026, na sessão quatrelati-erp: "implemente o mini painel do bit-intercom na lateral do erp para que a equipe possa se comunicar a partir do multi tenant do bit-intercom. ficarao wilson, cida, daniel e fabricio no tenant da Laticinio Quatrelati". Depois de ver três abordagens no playground `docs/playground-mini-painel-intercom.html`, ele escolheu outra: "quero o mini app igual do bit-pendencias, integrado no menu da esquerda" (na área vazia entre o menu e o usuário) e "Compacte modo escuro/claro e sair no menu do usuario". Os e-mails de Wilson, Cida e Fabricio já existem no bit-auth (resposta do Daniel).
+      Medido: 16/12/2026, lendo `~/bit-apps/bit-intercom/docs/BIT_PENDENCIAS.md`: o multi-tenant do bit-intercom (17tr6jhb8x2) ainda não está no ar, com prazo de 21 a 23/12; o messenger existente (`messenger/`) é o widget de visitante, e o chat da equipe só existe no painel completo.
+      Em uma frase: a equipe da Quatrelati (Wilson, Cida, Daniel e Fabricio) conversa dentro do próprio ERP, num mini app no menu lateral ligado ao espaço próprio do bit-intercom.
+      Decisão pedida: Só executar; o formato (mini app no menu lateral) e o prazo já foram decididos pelo Daniel. Resta a confirmar com ele, na primeira tela, se o painel embutido (iframe do modo compacto do intercom) tem o visual que ele quer.
+      Se nada for feito: a equipe segue conversando fora do ERP, no WhatsApp, e perde o contexto do pedido na hora de combinar entrega.
+      O que muda: no ERP, `Sidebar.js` ganha o menu do usuário (perfil, tema e Sair; já feito e testado) e uma área de mini app entre o menu e o usuário, desligada por variável de ambiente até o tenant existir; no bit-intercom (pedido à sessão de lá), o modo compacto do painel e a permissão para o ERP o embutir; no bit-auth (pedido à sessão de lá), o tenant da Laticínio Quatrelati com as quatro contas. Não muda: as telas de pedidos, clientes e produtos, nem o login.
+      Feito quando: em produção, os quatro entram no ERP, abrem o mini app no menu lateral, veem só o espaço da Laticínio Quatrelati e trocam mensagens entre si em tempo real, sem alcançar nada do Bureau; o contador de não lidas aparece no menu; Modo Escuro e Sair funcionam pelo menu do usuário; há teste de tela do menu e do mini app.
+      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje").
+      Perguntas abertas: se o painel do intercom em iframe atende ao visual esperado ou se o Daniel prefere um cliente nativo no ERP (a alternativa B do playground).
+      Onde parou (16/12/2026): feito o menu do usuário (tema, perfil e Sair saíram do rodapé; `frontend/tests/menu-usuario.spec.js`, 3 cenários passando). Falta o mini app: pedidos ao bit-intercom e ao bit-auth, depois a área no menu lateral. A ligação em produção espera o tenant da Quatrelati no bit-intercom.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 8h · Prazo: 2026-12-16**
+      **Impacto: 3 · Urgência: 2 · Tendência: 1 · Esforço: 3 · Confiança: média**
+      **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: baixo**
 - [/] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`**
       Achado no smoke test de 16/12/2026: depois de `db/init.sql` e das migrações 001 a 011 num Postgres 15 limpo, as colunas `pedidos.cancelado` e `pedidos.is_orcamento` não existem, e as rotas e as abas Orçamentos e Cancelados dependem delas. A produção funciona só porque o banco veio de um dump. Pode haver outras colunas na mesma situação.
       Medido: 16/12/2026, container postgres:15-alpine descartável; `npm run test:schema` só passou 8/8 depois de criar as duas colunas à mão.

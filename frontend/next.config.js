@@ -22,6 +22,8 @@ const cabecalhosDeSeguranca = [
 
 const nextConfig = {
   reactStrictMode: true,
+  // Versão do software exibida no rodapé: a mesma do package.json (e do /health do backend)
+  env: { NEXT_PUBLIC_APP_VERSION: require('./package.json').version },
   output: 'standalone',
   async headers() {
     return [{ source: '/:path*', headers: cabecalhosDeSeguranca }]

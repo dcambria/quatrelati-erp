@@ -62,4 +62,17 @@ test.describe('Menu do usuário', () => {
     await aside.getByRole('button', { name: /Menu do usuário/ }).click();
     await expect(page.getByRole('menuitem', { name: /Modo Claro/ })).toBeVisible();
   });
+
+  test('Contatos e a seção Administração saíram da lateral; os itens moram no menu do usuário', async ({ page }) => {
+    const aside = page.locator('aside');
+    await expect(aside.getByRole('link', { name: /Contatos/ })).toHaveCount(0);
+    await expect(aside.getByText(/Administra/i)).toHaveCount(0);
+    await expect(aside.getByRole('link', { name: /Usuários|Atividades|Configurações/ })).toHaveCount(0);
+    await aside.getByRole('button', { name: /Menu do usuário/ }).click();
+    await expect(page.getByRole('menuitem', { name: /Usuários/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Atividades/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Configurações/ })).toBeVisible();
+    await page.getByRole('menuitem', { name: /Atividades/ }).click();
+    await expect(page).toHaveURL(/\/atividades/);
+  });
 });

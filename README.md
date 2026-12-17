@@ -5,7 +5,7 @@ Sistema completo de gestao de pedidos mensais para o Laticinio Quatrelati, empre
 ## Producao
 
 **URL:** https://erp.laticinioquatrelati.com.br
-**Versao:** 1.9.1 (migracao 013: niveis vendedor e visualizador e colunas de log; smoke real de ponta a ponta)
+**Versao:** 1.9.2 (menu: Administração no menu do usuário e sem item Contatos)
 
 ## Stack Tecnologica
 

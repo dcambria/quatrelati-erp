@@ -54,48 +54,6 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Impacto: 3 · Urgência: 2 · Tendência: 1 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: nunca · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhjmqa>
-- [/] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)**
-      Pedido do Daniel em 12/12/2026. A fábrica costuma atrasar a produção, e os vendedores precisam
-      acompanhar quando ela de fato liberou o pedido para entrega. Hoje isso é anotado à mão na planilha,
-      escrevendo LIBERADO no lugar da data. No ERP vira campo próprio: a data de entrega combinada
-      continua guardada, e a lista e a folha mostram LIBERADO centralizado enquanto o pedido estiver
-      liberado e não entregue. Admin e vendedor marcam e desmarcam; visualizador só vê.
-      Em uma frase: o vendedor marca no ERP que a fábrica liberou o pedido, sem perder a data de entrega combinada.
-      Decisão pedida: Só executar; as escolhas (data preservada, quem marca) já foram feitas.
-      Se nada for feito: a liberação segue só na planilha de papel e os vendedores não enxergam no sistema quando a fábrica liberou.
-      O que muda: coluna `liberado_em` em `pedidos` (migração 011), rota de marcar e desmarcar com registro no log de atividades, botão e selo na tela de Pedidos; pedidos existentes ficam como não liberados.
-      Feito quando: admin e vendedor marcam e desmarcam um pedido pendente, o visualizador recebe 403, cada marcação aparece no log com quem e quando, o selo LIBERADO aparece centralizado na lista, e há teste automatizado das rotas; `npm run lint` e `npm run build` passam.
-      Origem do prazo: Reprogramado no Gantt de 16/12/2026, aprovado pelo dono do projeto, porque o prazo de 12/12/2026 venceu (origem anterior: pedido do Daniel em 12/12/2026 ("hoje").)
-      Perguntas abertas: nenhuma.
-      Onde parou (13/12/2026): em produção desde as 15:20 (GMT-3), versão 1.8.0, commit `4033121` (PR #14 mesclada). O bit-infra rodou o dump `pre-1.8.0-20261213-151226.sql.gz` (54.319 bytes), guardou as imagens `antes-1-8-0` para rollback e aplicou a migração 011 (colunas `liberado_em` e `liberado_por` e o índice, conferidos no `\d pedidos`). Conferido por mim pela URL pública: `/api/health` com `versao` 1.8.0, `PATCH /api/pedidos/1/liberar` e `/desfazer-liberacao` dando 401 sem login, `/pedidos` 200. Falta só o Daniel marcar um pedido como liberado de verdade, com login, para fechar. A tabela `pedidos` está vazia em produção, coerente com a decisão de não migrar a planilha.
-      Onde parou (16/12/2026, smoke): Smoke real em 16/12/2026 (Postgres, backend e frontend de verdade, só o login trocado por cookie; `backend/tests/smoke/rodar-smoke.sh`): 6 cenários passando. Provado: vendedor libera pelo botão, o banco guarda `liberado_em` e `liberado_por`, a data de entrega fica, o log de atividades registra; desfazer limpa os dois; visualizador recebe botão apagado e 403 sem mexer no banco; sem login 401; admin entregar também libera. Falta só o Daniel conferir em produção, onde o login passa pelo bit-auth.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16 · Início: 2026-12-16**
-      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
-      **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhhm5y>
-- [/] **10 · Lista e impressão de pedidos no padrão da planilha, estilo "zebra suave"**
-      Pedido do Daniel em 12/12/2026: quem opera o sistema é o pai dele, com pouca familiaridade com
-      computador, e a folha impressa tem de seguir a planilha de papel "Vendas e Entregas". Playground
-      aprovado: `docs/playground-impressao-pedidos.html`, estilo "zebra suave" (A4 paisagem, Calibri, faixa
-      azul-marinho com título em Cambria, quadro de totais com A entregar, Entregue e Total geral, quadro
-      "Próximas entregas", linha amarela para entregue com barra âmbar, atrasadas em vermelho, LIBERADO em
-      verde e centralizado, cabeçalho repetido, rodapé com "Folha n de N"). A lista da tela de Pedidos
-      fica parecida com essa folha. Depende do campo "liberado" da pendência 9.
-      Em uma frase: a lista de Pedidos e o botão Imprimir passam a produzir a folha da planilha, com LIBERADO, totais e entregas atrasadas à vista.
-      Decisão pedida: Só executar; o visual já foi escolhido no playground.
-      Se nada for feito: a impressão segue fora do padrão que o operador conhece e sem destaque de atraso ou liberação.
-      O que muda: `frontend/app/(dashboard)/pedidos/` (lista e impressão); dados e API de listagem intactos, fora o campo da pendência 9; versão MINOR nova nos três arquivos.
-      Feito quando: o botão Imprimir gera A4 paisagem com a mesma quebra de folha da pré-visualização, conferida por captura em claro e escuro e por PDF gerado; a lista da tela mostra a mesma ordem, cores e LIBERADO; `npm run lint` e `npm run build` passam.
-      Origem do prazo: Reprogramado no Gantt de 16/12/2026, aprovado pelo dono do projeto, porque o prazo de 12/12/2026 venceu (origem anterior: pedido do Daniel em 12/12/2026 ("hoje").)
-      Perguntas abertas: nenhuma. Decisão do Daniel em 12/12/2026: os dados da planilha não são migrados, o sistema começa do zero; o playground usa dados de exemplo só para o visual.
-      Onde parou (13/12/2026): em produção desde as 15:20 (GMT-3), versão 1.8.0 (PR #14 mesclada, junto com a pendência 9): lista da tela e impressão A4 paisagem (botão Imprimir, estilo "zebra suave"). Provado antes do deploy: lint e build sem erro, 21 cenários de Playwright e um PDF gerado em modo de impressão com 50 pedidos (A4 paisagem, 3 folhas, cabeçalho repetido). Não conferido: papel de verdade, Safari e Firefox (o "Folha n de N" usa margem de página do Chrome) e a tela com pedidos reais, já que a tabela está vazia. Falta o Daniel cadastrar um pedido, olhar a lista e imprimir uma folha.
-      Onde parou (16/12/2026, smoke): Smoke real em 16/12/2026 (Postgres, backend e frontend de verdade, só o login trocado por cookie; `backend/tests/smoke/rodar-smoke.sh`): 6 cenários passando. Provado: a folha sai como PDF A4 paisagem, com a faixa do mês, os liberados primeiro, o entregue por último e o TOTAL GERAL, e o texto LIBERADO. Falta só o Daniel conferir a impressão no papel.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-17 · Início: 2026-12-17 · Depende de: 17tr6jhhm5y**
-      **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**
-      **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhhm5z>
 - [-] **8 · Botão "Relatar problema" no ERP (contrato /relatos do bit-pendencias-agente)**
       Pedido do Daniel, relayado pela sessão bit-auth-31 em 12/12/2026: botão como o do servertools. Contrato em
       `/Users/dcambria/bit-apps/bit-servertools/docs/superpowers/specs/2026-10-07-relatos-painel-design.md` (seção
@@ -141,6 +99,10 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Resolvidas
 
+- [x] **10 · Lista e impressão de pedidos no padrão da planilha, estilo "zebra suave"** · PR #14 (`4033121`), em produção desde 13/12/2026 (1.8.0, hoje na 1.9.1): conferido pelo Daniel em 17/12/2026, lista e folha A4 paisagem impressa. PDF de 50 pedidos em 3 folhas com cabeçalho repetido e smoke de 16/12 com LIBERADO e TOTAL GERAL · Consumido: 6h
+      ClickUp: <https://app.clickup.com/t/17tr6jhhm5z>
+- [x] **9 · Marcar pedido como "liberado pela fábrica" (banco, API, log e tela)** · PR #14 (`4033121`), em produção desde 13/12/2026 (1.8.0, hoje na 1.9.1): conferido pelo Daniel em produção, com login, em 17/12/2026: pedido marcado como liberado, selo LIBERADO na lista e data de entrega preservada. Smoke real de 16/12 (6 cenários) cobriu desfazer, 403 do visualizador e o log · Consumido: 4h
+      ClickUp: <https://app.clickup.com/t/17tr6jhhm5y>
 - [x] **16 · Corrigir o banco: níveis vendedor e visualizador, e as colunas de log que faltam** · PR #22 (`543eed0`), em produção na 1.9.1 (16/12/2026, 12:18 GMT-3, dump `pre-1.9.1-20261216-121005.sql.gz`): a `013` rodou com rc=0 e `usuarios_nivel_check` aceita os cinco níveis. Em produção, com o login do Daniel, o pedido de teste 261201 foi criado e liberado e Atividades gravou "Criação" e "Liberado pela Fábrica"; depois foi apagado ("Exclusão" registrada). Níveis decididos: Daniel superadmin, Wilson e Fabrício admin, Cida fora do ERP · Consumido: 2h
       ClickUp: <https://app.clickup.com/t/17tr6jhjmv8>
 - [x] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`** · PR #17 mesclada (`3aa608b`), em produção na 1.8.1 (`c6d1d37`, 16/12/2026, 02:05 GMT-3): migração `012` rodou com `ON_ERROR_STOP` e saiu 0, imprimiu NOTICE nas colunas e na tabela que já existiam e criou os dois índices; colunas e `pedido_sequencias` conferidas no banco; em Postgres 15 descartável, `init.sql` mais 12 migrações sem erro e 18 testes de schema passando (`backend/tests/schema/banco-do-zero.schema.test.js`). Produção tinha `pedidos` vazia, então o backfill não mexeu em nada · Consumido: 2h30

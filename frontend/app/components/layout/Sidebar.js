@@ -1,5 +1,6 @@
 // =====================================================
 // Sidebar - Menu lateral responsivo
+// v1.6.0 - Itens de administração vão para o menu do usuário; sai o item Contatos
 // v1.5.0 - Mini app de chat da equipe entre o menu e o usuário
 // v1.4.0 - Tema, perfil e Sair passam para o menu do usuário
 // v1.3.0 - Botão flutuante de recolher/expandir
@@ -28,7 +29,6 @@ import {
   Eye,
   XCircle,
   Activity,
-  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -42,40 +42,17 @@ const menuItems = [
   { href: '/pedidos', label: 'Pedidos', icon: ShoppingCart },
   { href: '/clientes', label: 'Clientes', icon: Users },
   { href: '/produtos', label: 'Produtos', icon: Package },
-  { href: '/contatos', label: 'Contatos', icon: MessageSquare, badge: true },
 ];
 
+// Itens de administração: moram no menu do usuário (admin vê Usuários; superadmin, todos)
 const adminItems = [
-  { href: '/usuarios', label: 'Usuarios', icon: UserCog },
+  { href: '/usuarios', label: 'Usuários', icon: UserCog },
 ];
 
 const superadminItems = [
-  { href: '/atividades', label: 'Atividades', icon: Activity, superadminOnly: true },
-  { href: '/configuracoes', label: 'Configuracoes', icon: Settings, superadminOnly: true },
+  { href: '/atividades', label: 'Atividades', icon: Activity },
+  { href: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
-
-function useContatosNovos() {
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    const fetchCount = async () => {
-      try {
-        const res = await fetch('/api/contatos/novos/count');
-        if (res.ok) {
-          const data = await res.json();
-          setCount(data.count || 0);
-        }
-      } catch {
-        // silencioso
-      }
-    };
-    fetchCount();
-    const interval = setInterval(fetchCount, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  return count;
-}
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -90,8 +67,6 @@ export default function Sidebar() {
     canFilter,
     isFiltering,
   } = useVendedorFilter();
-
-  const contatosNovos = useContatosNovos();
 
   // Menu do usuário (perfil, tema e sair): fecha ao clicar fora ou com Esc
   const [menuAberto, setMenuAberto] = useState(false);
@@ -293,82 +268,10 @@ export default function Sidebar() {
                   title={isCollapsed && !isMobile ? item.label : undefined}
                 >
                   <Icon className="w-5 h-5 flex-shrink-0" />
-                  {(!isCollapsed || isMobile) && (
-                    <>
-                      <span className="font-medium flex-1">{item.label}</span>
-                      {item.badge && contatosNovos > 0 && (
-                        <span className="bg-red-500 text-white text-xs font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center leading-none">
-                          {contatosNovos > 99 ? '99+' : contatosNovos}
-                        </span>
-                      )}
-                    </>
-                  )}
+                  {(!isCollapsed || isMobile) && <span className="font-medium flex-1">{item.label}</span>}
                 </Link>
               );
             })}
-
-            {/* Admin section */}
-            {isAdmin && (
-              <>
-                <div className={`pt-4 mt-4 border-t border-blue-200 dark:border-gray-800 ${isCollapsed && !isMobile ? 'px-0' : ''}`}>
-                  {(!isCollapsed || isMobile) && (
-                    <p className="px-3 text-xs font-semibold text-quatrelati-blue-600 dark:text-quatrelati-gold-500 uppercase tracking-wider mb-2">
-                      Administracao
-                    </p>
-                  )}
-                  {adminItems.map((item) => {
-                    if (item.adminOnly && !isAdmin) return null;
-                    const Icon = item.icon;
-                    const active = isActive(item.href);
-
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={handleNavClick}
-                        className={`
-                          flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
-                          ${isCollapsed && !isMobile ? 'justify-center' : ''}
-                          ${active
-                            ? 'bg-quatrelati-blue-500 text-white dark:bg-quatrelati-gold-500 dark:text-gray-900'
-                            : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                          }
-                        `}
-                        title={isCollapsed && !isMobile ? item.label : undefined}
-                      >
-                        <Icon className="w-5 h-5 flex-shrink-0" />
-                        {(!isCollapsed || isMobile) && <span className="font-medium">{item.label}</span>}
-                      </Link>
-                    );
-                  })}
-                  {/* Superadmin items */}
-                  {user?.nivel === 'superadmin' && superadminItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = isActive(item.href);
-
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={handleNavClick}
-                        className={`
-                          flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200
-                          ${isCollapsed && !isMobile ? 'justify-center' : ''}
-                          ${active
-                            ? 'bg-quatrelati-blue-500 text-white dark:bg-quatrelati-gold-500 dark:text-gray-900'
-                            : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                          }
-                        `}
-                        title={isCollapsed && !isMobile ? item.label : undefined}
-                      >
-                        <Icon className="w-5 h-5 flex-shrink-0" />
-                        {(!isCollapsed || isMobile) && <span className="font-medium">{item.label}</span>}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </>
-            )}
           </nav>
 
           {/* Mini app de chat da equipe: só aparece com INTERCOM_MINI_URL no backend */}
@@ -393,6 +296,30 @@ export default function Sidebar() {
                     <Settings className="w-4 h-4" />
                     Meu perfil
                   </Link>
+                  {isAdmin && (
+                    <>
+                      <div className="my-1 border-t border-gray-200 dark:border-gray-700" />
+                      {[...adminItems, ...(user?.nivel === 'superadmin' ? superadminItems : [])].map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => { setMenuAberto(false); handleNavClick(); }}
+                            className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                              isActive(item.href)
+                                ? 'text-quatrelati-blue-600 dark:text-quatrelati-gold-400 font-medium'
+                                : 'text-gray-700 dark:text-gray-200'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" />
+                            {item.label}
+                          </Link>
+                        );
+                      })}
+                    </>
+                  )}
                   <button
                     role="menuitem"
                     onClick={() => { toggleTheme(); setMenuAberto(false); }}

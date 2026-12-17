@@ -38,6 +38,21 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [/] **CI do ERP vermelho: Backend Tests reprova por cobertura e o deploy.yml não publica**
+      Achado em 17/12/2026 nesta sessão e confirmado pela sessão bit-claude-plugins-80 (card 17tr6jhjmq0): o CI falhou em 81 das 82 execuções de dezembro e as versões 1.8.0 a 1.9.2 saíram mesmo assim, pelo caminho manual. O ci.yml reprova sempre no Backend Tests e o deploy.yml sempre no Build Backend Image; Deploy to Production e Verify Deployment nunca rodaram no mês. Com tudo sempre vermelho, um vermelho verdadeiro não se distingue do ruído.
+      Medido: em 17/12/2026, em cópia limpa da main (git archive, npm ci, npm test com as variáveis do CI): 24 suítes e 444 testes passam e a saída é 1 só pelos limites de cobertura do backend/jest.config.js: global de linhas em 53,44% contra 55% (apiKey.js e contatos.js com 0%), emailService.js em 17,39% contra 85%, logs.js em 97,24% contra 98%, e o limite do seedPasswords.js aponta um arquivo que não existe mais. O Build Backend Image cai com 404 do @bureau/auth-rp 0.2.0 no registry, segundo a sessão bit-claude-plugins-80 (não reproduzido aqui).
+      Em uma frase: o CI do ERP está vermelho por limites de cobertura que nunca foram cumpridos e por um pacote privado que não resolve; é preciso o vermelho voltar a significar algo antes do próximo deploy.
+      Decisão pedida: Só executar; o Daniel já decidiu começar pelo ajuste do jest.config.js e abrir esta pendência para o resto.
+      Se nada for feito: o ERP segue sendo publicado à mão sem nenhuma conferência automática, e uma regressão real passa sem ser notada.
+      O que muda: backend/jest.config.js (tira o limite do seedPasswords.js e declara fora do limite contatos.js, apiKey.js e emailService.js até ganharem teste); depois testes novos para os três e para o logs.js, o deploy.yml (dependência do auth-rp), o ci.yml (continue-on-error nas linhas 67 e 170, o `|| true` do lint na 96 e nomes distintos para ci.yml e deploy.yml) e um preflight.sh local que o deploy chame antes do build, com as migrações; o código de produção fica intacto.
+      Feito quando: npm test no backend sai 0 numa cópia limpa da main, com a lacuna de cobertura registrada no jest.config.js; os três arquivos sem teste ganham teste e o limite deles volta; o deploy.yml constrói a imagem do backend; o ci.yml deixa de esconder falha; e o preflight.sh roda tudo isso na máquina.
+      Origem do prazo: perguntado a Daniel Cambría em 17/12/2026 ("hoje").
+      Perguntas abertas: como o Build Backend Image deve obter o @bureau/auth-rp (versão publicada ou token do registry no Actions); a decisão sobre o continue-on-error do E2E.
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 8h · Prazo: 2026-12-17 · Início: 2026-12-17**
+      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 3 · Confiança: média**
+      **Espera: execução · Sintoma: silencioso · Aconteceu: sim · Reversível: sim · Risco: baixo**
+      ClickUp: <https://app.clickup.com/t/17tr6jhk737>
 - [/] **15 · Mini app de chat da equipe no menu lateral do ERP, via bit-intercom**
       Pedido do Daniel em 16/12/2026, na sessão quatrelati-erp: "implemente o mini painel do bit-intercom na lateral do erp para que a equipe possa se comunicar a partir do multi tenant do bit-intercom. ficarao wilson, cida, daniel e fabricio no tenant da Laticinio Quatrelati". Depois de ver três abordagens no playground `docs/playground-mini-painel-intercom.html`, ele escolheu outra: "quero o mini app igual do bit-pendencias, integrado no menu da esquerda" (na área vazia entre o menu e o usuário) e "Compacte modo escuro/claro e sair no menu do usuario". Os e-mails de Wilson, Cida e Fabricio já existem no bit-auth (resposta do Daniel).
       Medido: 16/12/2026, lendo `~/bit-apps/bit-intercom/docs/BIT_PENDENCIAS.md`: o multi-tenant do bit-intercom (17tr6jhb8x2) ainda não está no ar, com prazo de 21 a 23/12; o messenger existente (`messenger/`) é o widget de visitante, e o chat da equipe só existe no painel completo.

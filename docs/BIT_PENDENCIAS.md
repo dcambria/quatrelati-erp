@@ -38,22 +38,6 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
-- [/] **16 · Corrigir o banco: níveis vendedor e visualizador, e as colunas de log que faltam**
-      Achado no smoke real de 16/12/2026 (Postgres, backend e frontend de verdade, `backend/tests/smoke/`), confirmado contra o `pg_dump --schema-only` da produção do mesmo dia: a restrição `usuarios_nivel_check` aceita só `superadmin`, `admin` e `user`, mas a tela de Usuários, a validação e o padrão de criação usam `vendedor` e `visualizador`; em produção há 1 superadmin e 2 admin, nenhum vendedor. Também faltam no repositório `activity_logs.country` (o INSERT do log grava nela, o erro era engolido e nenhuma atividade ficava registrada num banco novo) e quatro colunas de `error_logs`.
-      Medido: 16/12/2026, comparação do esquema de produção (`/Users/dcambria/bit-apps/_dados/quatrelati-esquema-20261216.sql`) com o construído por `init.sql` mais as migrações; `SELECT nivel, count(*) FROM usuarios` em produção devolveu admin 2 e superadmin 1.
-      Em uma frase: o ERP não consegue cadastrar um vendedor nem um visualizador, e o histórico de atividades pode não estar gravando, porque o banco e o código discordam.
-      Decisão pedida: Aprovar a migração `013` em produção: ela alarga a restrição de nível (só passa a permitir valores novos, nenhuma linha muda) e o resto é no-op lá. Decidir também o nível de Wilson, Cida e Fabricio (vendedor ou admin) quando forem cadastrados.
-      Se nada for feito: criar usuário pela tela de Usuários (padrão vendedor) dá erro no banco, e só admin e superadmin conseguem usar o sistema.
-      O que muda: migração `013` idempotente e `init.sql` alinhado; teste de esquema que confere colunas, a restrição de nível e o INSERT do log; produção só muda a restrição de nível.
-      Feito quando: em produção a restrição aceita os cinco níveis, um usuário vendedor se cadastra pela tela de Usuários, e a liberação de um pedido deixa uma linha em Atividades; o diff do esquema de produção contra o do repositório mostra só diferenças que não afetam o código.
-      Origem do prazo: perguntado ao Daniel em 16/12/2026 ("hoje", para o conjunto de pendências do dia).
-      Perguntas abertas: nenhuma. Níveis decididos pelo Daniel em 16/12/2026: Daniel superadmin, Fabrício admin (suporte técnico), Wilson vendedor (o único por enquanto); Cida não entra no ERP, só no chat do bit-intercom.
-      Onde parou (16/12/2026): 1.9.1 em produção às 12:18 (GMT-3), commit `543eed0`, dump `pre-1.9.1-20261216-121005.sql.gz`, imagens de volta `antes-1-9-1`. A 013 rodou com rc=0 e `usuarios_nivel_check` aceita os cinco níveis (conferido pelo bit-infra); de fora: `/api/health` 1.9.1, seis cabeçalhos em `/login`, `/api/intercom/mini` e `/api/pedidos` sem login dão 401. Falta cadastrar o Wilson como vendedor e o Fabrício como admin pela tela de Usuários (superadmin) e ver uma liberação de pedido gerar linha em Atividades.
-      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 2h · Prazo: 2026-12-16**
-      **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 1 · Confiança: alta**
-      **Espera: decisão · Sintoma: silencioso · Aconteceu: sim · Reversível: sim · Risco: baixo**
-      ClickUp: <https://app.clickup.com/t/17tr6jhjmv8>
 - [/] **15 · Mini app de chat da equipe no menu lateral do ERP, via bit-intercom**
       Pedido do Daniel em 16/12/2026, na sessão quatrelati-erp: "implemente o mini painel do bit-intercom na lateral do erp para que a equipe possa se comunicar a partir do multi tenant do bit-intercom. ficarao wilson, cida, daniel e fabricio no tenant da Laticinio Quatrelati". Depois de ver três abordagens no playground `docs/playground-mini-painel-intercom.html`, ele escolheu outra: "quero o mini app igual do bit-pendencias, integrado no menu da esquerda" (na área vazia entre o menu e o usuário) e "Compacte modo escuro/claro e sair no menu do usuario". Os e-mails de Wilson, Cida e Fabricio já existem no bit-auth (resposta do Daniel).
       Medido: 16/12/2026, lendo `~/bit-apps/bit-intercom/docs/BIT_PENDENCIAS.md`: o multi-tenant do bit-intercom (17tr6jhb8x2) ainda não está no ar, com prazo de 21 a 23/12; o messenger existente (`messenger/`) é o widget de visitante, e o chat da equipe só existe no painel completo.
@@ -157,6 +141,8 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Resolvidas
 
+- [x] **16 · Corrigir o banco: níveis vendedor e visualizador, e as colunas de log que faltam** · PR #22 (`543eed0`), em produção na 1.9.1 (16/12/2026, 12:18 GMT-3, dump `pre-1.9.1-20261216-121005.sql.gz`): a `013` rodou com rc=0 e `usuarios_nivel_check` aceita os cinco níveis. Em produção, com o login do Daniel, o pedido de teste 261201 foi criado e liberado e Atividades gravou "Criação" e "Liberado pela Fábrica"; depois foi apagado ("Exclusão" registrada). Níveis decididos: Daniel superadmin, Wilson e Fabrício admin, Cida fora do ERP · Consumido: 2h
+      ClickUp: <https://app.clickup.com/t/17tr6jhjmv8>
 - [x] **11 · O repositório recria o banco do zero, com `cancelado` e `is_orcamento` em `pedidos`** · PR #17 mesclada (`3aa608b`), em produção na 1.8.1 (`c6d1d37`, 16/12/2026, 02:05 GMT-3): migração `012` rodou com `ON_ERROR_STOP` e saiu 0, imprimiu NOTICE nas colunas e na tabela que já existiam e criou os dois índices; colunas e `pedido_sequencias` conferidas no banco; em Postgres 15 descartável, `init.sql` mais 12 migrações sem erro e 18 testes de schema passando (`backend/tests/schema/banco-do-zero.schema.test.js`). Produção tinha `pedidos` vazia, então o backfill não mexeu em nada · Consumido: 2h30
       ClickUp: <https://app.clickup.com/t/17tr6jhjmmk>
 - [x] **12 · Remover ou proteger a rota pública `POST /api/contact`** · PR #17 (`3aa608b`), em produção na 1.8.1: a rota ficou e foi endurecida (5 por IP a cada 15 min, limite por campo, caracteres de controle limpos, HTML do e-mail escapado). Do Mac, seis POST vazios deram 400×5 e 429; de outro IP (EC2) o POST deu 400, então o limite é por IP e não global; 7 testes novos. Remover de vez fica à espera de o Daniel confirmar que o site institucional não a usa · Consumido: 1h

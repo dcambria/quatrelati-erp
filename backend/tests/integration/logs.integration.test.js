@@ -630,4 +630,27 @@ describe('Logs Routes Integration', () => {
         });
     });
 
+    describe('falha do banco nas exportações CSV', () => {
+        let erro;
+        beforeEach(() => { erro = jest.spyOn(console, 'error').mockImplementation(() => {}); });
+        afterEach(() => erro.mockRestore());
+
+        it('GET /api/logs/export responde 500', async () => {
+            mockPool.query.mockRejectedValueOnce(new Error('db'));
+            const response = await request(app)
+                .get('/api/logs/export')
+                .set('Authorization', `Bearer ${superadminToken}`);
+            expect(response.status).toBe(500);
+            expect(response.body).toEqual({ error: 'Erro ao exportar logs' });
+        });
+
+        it('GET /api/logs/errors/export responde 500', async () => {
+            mockPool.query.mockRejectedValueOnce(new Error('db'));
+            const response = await request(app)
+                .get('/api/logs/errors/export')
+                .set('Authorization', `Bearer ${superadminToken}`);
+            expect(response.status).toBe(500);
+            expect(response.body).toEqual({ error: 'Erro ao exportar logs de erro' });
+        });
+    });
 });

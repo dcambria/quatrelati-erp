@@ -48,6 +48,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Feito quando: npm test no backend sai 0 numa cópia limpa da main, com a lacuna de cobertura registrada no jest.config.js; os três arquivos sem teste ganham teste e o limite deles volta; o deploy.yml constrói a imagem do backend; o ci.yml deixa de esconder falha; e o preflight.sh roda tudo isso na máquina.
       Origem do prazo: perguntado a Daniel Cambría em 17/12/2026 ("hoje").
       Perguntas abertas: como o Build Backend Image deve obter o @bureau/auth-rp (versão publicada ou token do registry no Actions); a decisão sobre o continue-on-error do E2E.
+      Onde parou (17/12/2026): PR #29 mesclada (npm test sai 0, lacuna declarada) e testes escritos: apiKey.js, contatos.js e emailService.js voltaram à cobertura com o limite do emailService, e o logs.js voltou a 98%. Suíte inteira: 27 suítes, 495 testes, saída 0 (global de linhas em 91%). Faltam o deploy.yml (404 do @bureau/auth-rp), o ci.yml (continue-on-error, `|| true` e nomes) e o preflight.sh local.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
       **Tipo: obra · Estimativa: 8h · Prazo: 2026-12-17 · Início: 2026-12-17**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 3 · Confiança: média**

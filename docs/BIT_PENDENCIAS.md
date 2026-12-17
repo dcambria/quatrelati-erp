@@ -65,12 +65,12 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Se nada for feito: a liberação segue só na planilha de papel e os vendedores não enxergam no sistema quando a fábrica liberou.
       O que muda: coluna `liberado_em` em `pedidos` (migração 011), rota de marcar e desmarcar com registro no log de atividades, botão e selo na tela de Pedidos; pedidos existentes ficam como não liberados.
       Feito quando: admin e vendedor marcam e desmarcam um pedido pendente, o visualizador recebe 403, cada marcação aparece no log com quem e quando, o selo LIBERADO aparece centralizado na lista, e há teste automatizado das rotas; `npm run lint` e `npm run build` passam.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
+      Origem do prazo: Reprogramado no Gantt de 16/12/2026, aprovado pelo dono do projeto, porque o prazo de 12/12/2026 venceu (origem anterior: pedido do Daniel em 12/12/2026 ("hoje").)
       Perguntas abertas: nenhuma.
       Onde parou (13/12/2026): em produção desde as 15:20 (GMT-3), versão 1.8.0, commit `4033121` (PR #14 mesclada). O bit-infra rodou o dump `pre-1.8.0-20261213-151226.sql.gz` (54.319 bytes), guardou as imagens `antes-1-8-0` para rollback e aplicou a migração 011 (colunas `liberado_em` e `liberado_por` e o índice, conferidos no `\d pedidos`). Conferido por mim pela URL pública: `/api/health` com `versao` 1.8.0, `PATCH /api/pedidos/1/liberar` e `/desfazer-liberacao` dando 401 sem login, `/pedidos` 200. Falta só o Daniel marcar um pedido como liberado de verdade, com login, para fechar. A tabela `pedidos` está vazia em produção, coerente com a decisão de não migrar a planilha.
       Onde parou (16/12/2026, smoke): Smoke real em 16/12/2026 (Postgres, backend e frontend de verdade, só o login trocado por cookie; `backend/tests/smoke/rodar-smoke.sh`): 6 cenários passando. Provado: vendedor libera pelo botão, o banco guarda `liberado_em` e `liberado_por`, a data de entrega fica, o log de atividades registra; desfazer limpa os dois; visualizador recebe botão apagado e 403 sem mexer no banco; sem login 401; admin entregar também libera. Falta só o Daniel conferir em produção, onde o login passa pelo bit-auth.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
+      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-16 · Início: 2026-12-16**
       **Impacto: 3 · Urgência: 3 · Tendência: 2 · Esforço: 2 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhm5y>
@@ -87,12 +87,12 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Se nada for feito: a impressão segue fora do padrão que o operador conhece e sem destaque de atraso ou liberação.
       O que muda: `frontend/app/(dashboard)/pedidos/` (lista e impressão); dados e API de listagem intactos, fora o campo da pendência 9; versão MINOR nova nos três arquivos.
       Feito quando: o botão Imprimir gera A4 paisagem com a mesma quebra de folha da pré-visualização, conferida por captura em claro e escuro e por PDF gerado; a lista da tela mostra a mesma ordem, cores e LIBERADO; `npm run lint` e `npm run build` passam.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje").
+      Origem do prazo: Reprogramado no Gantt de 16/12/2026, aprovado pelo dono do projeto, porque o prazo de 12/12/2026 venceu (origem anterior: pedido do Daniel em 12/12/2026 ("hoje").)
       Perguntas abertas: nenhuma. Decisão do Daniel em 12/12/2026: os dados da planilha não são migrados, o sistema começa do zero; o playground usa dados de exemplo só para o visual.
       Onde parou (13/12/2026): em produção desde as 15:20 (GMT-3), versão 1.8.0 (PR #14 mesclada, junto com a pendência 9): lista da tela e impressão A4 paisagem (botão Imprimir, estilo "zebra suave"). Provado antes do deploy: lint e build sem erro, 21 cenários de Playwright e um PDF gerado em modo de impressão com 50 pedidos (A4 paisagem, 3 folhas, cabeçalho repetido). Não conferido: papel de verdade, Safari e Firefox (o "Folha n de N" usa margem de página do Chrome) e a tela com pedidos reais, já que a tabela está vazia. Falta o Daniel cadastrar um pedido, olhar a lista e imprimir uma folha.
       Onde parou (16/12/2026, smoke): Smoke real em 16/12/2026 (Postgres, backend e frontend de verdade, só o login trocado por cookie; `backend/tests/smoke/rodar-smoke.sh`): 6 cenários passando. Provado: a folha sai como PDF A4 paisagem, com a faixa do mês, os liberados primeiro, o entregue por último e o TOTAL GERAL, e o texto LIBERADO. Falta só o Daniel conferir a impressão no papel.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-12 · Depende de: 17tr6jhhm5y**
+      **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-17 · Início: 2026-12-17 · Depende de: 17tr6jhhm5y**
       **Impacto: 3 · Urgência: 3 · Tendência: 1 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhm5z>
@@ -107,11 +107,11 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       Se nada for feito: problemas do ERP continuam chegando por mensagem solta e sem registro com autoria.
       O que muda: um botão e um modal no frontend, uma rota no backend que repassa o relato ao agente com o token do app (que nunca vai ao navegador) e uma variável de ambiente nova no `.env.prod`; o resto do sistema intacto.
       Feito quando: um relato enviado pelo botão em produção aparece no bit-pendencias-agente com o `sub` do relator, e `GET /relatos?relator=<sub>` o devolve.
-      Origem do prazo: pedido do Daniel em 12/12/2026 ("hoje"); pode atrasar por depender do token.
+      Origem do prazo: Reprogramado no Gantt de 16/12/2026, aprovado pelo dono do projeto, porque o prazo de 12/12/2026 venceu (origem anterior: pedido do Daniel em 12/12/2026 ("hoje"); pode atrasar por depender do token.)
       Perguntas abertas: o contrato de `/relatos` ainda não foi lido por esta sessão; o token do app precisa ser pedido ao bit-pendencias-agente.
       Onde parou (12/12/2026): parada, esperando o card 17tr6jhhku9 do bit-pendencias-agente. Decisão do Daniel em 12/12/2026, relayada pela sessão principal do agente: o ERP não chega ao agente pela porta 8770 (só loopback no Mac do Daniel); o backend manda o relato ao walkia-hub com o token do app, e o agente colhe os relatos na resposta do push que já faz ao hub. Do lado do ERP só muda a URL (a do hub, no lugar de `127.0.0.1:8770`); o contrato do corpo é o do servertools e `origem: "quatrelati-erp"` será válida sem mudança aqui. O token ainda não existe: a sessão do agente manda o caminho do arquivo e a URL do hub, nunca o valor. Relator sem membro no ClickUp: o relato entra na fila mesmo assim e a resposta volta por `GET /relatos?relator=<sub>`; fica a confirmar quando o card for executado. O card do agente depende de o Daniel abrir a sessão lá.
       **Dono: Daniel Cambría** (executor: Dani BIT-AI).
-      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-12**
+      **Tipo: obra · Estimativa: 4h · Prazo: 2026-12-18 · Início: 2026-12-18**
       **Impacto: 2 · Urgência: 2 · Tendência: 1 · Esforço: 2 · Confiança: baixa**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: baixo**
       ClickUp: <https://app.clickup.com/t/17tr6jhhktn>

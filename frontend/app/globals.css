@@ -9,58 +9,48 @@
    ===================================================== */
 
 /* =====================================================
-   Bureau IT - Footer Disclosure
-   Hover Animation + CLI-CK Sound | Timbre: digital | Pitch: +12
+   Assinatura do Bureau de Tecnologia (skill bureau-logo)
+   Quatro slots vindos da paleta do projeto: destaque (gold), neutro mais
+   escuro, contorno da seta (só no escuro) e texto secundário. 100% de
+   opacidade, em repouso e no hover.
    ===================================================== */
-
-/* Colors - Arrow */
-.footer__developed-by-link .bureau-arrow {
-  fill: #D4A017;
+.bit-assinatura {
+  --bit-logo-it: #D4A017;
+  --bit-logo-seta: #1F2937;
+  --bit-logo-seta-stroke: none;
+  --bit-assinatura-texto: #6B7280;
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--bit-assinatura-texto); text-decoration: none;
 }
-.footer__developed-by-link:hover .bureau-arrow {
-  fill: #F9E68A;
+.dark .bit-assinatura,
+.bit-assinatura--escura {
+  --bit-logo-seta: #111827;
+  --bit-logo-seta-stroke: #F3F4F6;
+  --bit-assinatura-texto: rgba(255, 255, 255, .6);
 }
-
-/* Colors - IT_ */
-.footer__developed-by-link {
-  color: #D4A017;
+.bit-assinatura__texto, .bit-assinatura__versao {
+  font-size: 10px; font-family: system-ui, -apple-system, sans-serif; white-space: nowrap;
 }
-.footer__developed-by-link .bureau-logo path:not(.bureau-arrow),
-.footer__developed-by-link .bureau-logo polygon:not(.bureau-arrow),
-.footer__developed-by-link .bureau-logo rect {
-  fill: #D4A017;
+.bit-logo { width: 34px; height: 34px; display: block; overflow: visible; transition: transform .25s ease; }
+.bit-logo__seta {
+  fill: var(--bit-logo-seta); stroke: var(--bit-logo-seta-stroke);
+  stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round;
+  transform-origin: center; transform-box: fill-box;
 }
-.footer__developed-by-link:hover {
-  color: #F9E68A;
-}
-.footer__developed-by-link:hover .bureau-logo path:not(.bureau-arrow),
-.footer__developed-by-link:hover .bureau-logo polygon:not(.bureau-arrow),
-.footer__developed-by-link:hover .bureau-logo rect {
-  fill: #F9E68A;
-}
-
-/* Animations */
-@keyframes blink-underscore {
-  0%, 100% { opacity: 1; }
-  25% { opacity: 0; }
-  50% { opacity: 1; }
-  75% { opacity: 0; }
-}
-@keyframes arrow-click {
+.bit-logo__it, .bit-logo__underscore { fill: var(--bit-logo-it); }
+.bit-assinatura:hover .bit-logo, .bit-assinatura:focus-visible .bit-logo { transform: scale(1.12); }
+.bit-logo__underscore.is-blink { animation: bit-blink .6s ease-in-out; }
+.bit-logo__seta.is-click { animation: bit-click .3s ease-out; }
+@keyframes bit-blink { 0%, 100% { opacity: 1; } 25% { opacity: 0; } 50% { opacity: 1; } 75% { opacity: 0; } }
+@keyframes bit-click {
   0% { transform: scale(1) translateY(0); }
-  40% { transform: scale(0.85) translateY(4px); }
+  40% { transform: scale(.85) translateY(4px); }
   70% { transform: scale(1.05) translateY(-2px); }
   100% { transform: scale(1) translateY(0); }
 }
-.bureau-arrow {
-  transform-origin: center center;
-  transform-box: fill-box;
-}
-.bureau-underscore.animate-blink {
-  animation: blink-underscore 0.6s ease-in-out;
-}
-.bureau-arrow.animate-click {
-  animation: arrow-click 0.3s ease-out;
+@media (prefers-reduced-motion: reduce) {
+  .bit-logo { transition: none; }
+  .bit-logo__underscore.is-blink, .bit-logo__seta.is-click { animation: none; }
 }
 
 @layer base {

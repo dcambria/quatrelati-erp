@@ -16,14 +16,15 @@ module.exports = defineConfig({
     baseURL: process.env.BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: process.env.PLAYWRIGHT_CHANNEL ? 'off' : 'retain-on-failure', // o vídeo exige o ffmpeg do Playwright, que o Chrome instalado dispensa
     actionTimeout: 15000,
     navigationTimeout: 30000,
   },
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      // PLAYWRIGHT_CHANNEL=chrome usa o Google Chrome instalado (o preflight.sh faz isso quando ele existe)
+      use: { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHANNEL || undefined },
     },
   ],
   timeout: 90000,

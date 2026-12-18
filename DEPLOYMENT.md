@@ -64,52 +64,9 @@ TEST_USER_EMAIL=your@email.com
 TEST_USER_PASSWORD=yourpassword
 ```
 
-## Production Deployment (Plesk)
+## Production Deployment
 
-### Server Info
-
-- **URL:** https://erp.laticinioquatrelati.com.br
-- **Server:** AWS EC2 (Plesk)
-- **SSH:** `ssh cloud`
-- **Directory:** `/var/www/vhosts/laticinioquatrelati.com.br/erp.laticinioquatrelati.com.br/`
-
-### Deploy Commands
-
-```bash
-# Connect to server
-ssh cloud
-
-# Navigate to project
-cd /var/www/vhosts/laticinioquatrelati.com.br/erp.laticinioquatrelati.com.br
-
-# View logs
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod logs -f
-
-# Rebuild and restart
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod build --no-cache
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod up -d
-
-# Rebuild specific service
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod build backend
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod up -d backend
-```
-
-### Production Files
-
-| File | Description |
-|------|-------------|
-| `docker-compose.plesk.yml` | Docker Compose for Plesk deployment |
-| `.env.prod` (on server) | Production environment variables |
-| `/etc/nginx/conf.d/99-erp-quatrelati.conf` | Custom nginx configuration |
-
-### AWS Configuration
-
-| Service | Configuration |
-|---------|---------------|
-| IAM Role | IAM_Plesk |
-| SES Region | us-east-1 |
-| Verified Domains | bit-bpo.com |
-| Verified Emails | daniel.cambria@bureau-it.com, noreply@bit-bpo.com |
+Produção roda no notebook `cambrasair`, atrás do tunnel Cloudflare, desde 09/12/2026 (o Plesk/EC2 não tem mais o ERP). Compose e backup ficam no bit-infra (`deploy/quatrelati-erp/`) e o deploy é feito pela sessão de lá: `git pull` em `~/apps/quatrelati-erp` e `docker compose up -d --build`. Veja `CLAUDE.md`. Rode `./preflight.sh` antes de pedir.
 
 ## Docker Deployment
 

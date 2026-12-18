@@ -8,8 +8,7 @@
 # Agora a conferência mora em preflight.sh, roda de graça na máquina antes do push, e
 # este workflow só a repete. Nada aqui esconde falha: sem continue-on-error, sem `|| true`.
 #
-# Build das imagens e deploy ficam em deploy.yml (os jobs "build" e "deploy" que havia
-# aqui duplicavam o deploy.yml e nunca rodaram, porque dependiam dos jobs de teste).
+# Não há build de imagem nem deploy aqui: o deploy é do bit-infra, no cambrasair (ver CLAUDE.md).
 # =====================================================
 
 name: CI

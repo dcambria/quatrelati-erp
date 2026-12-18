@@ -2,6 +2,13 @@
 // Testes de Integração - Pedidos Routes
 // =====================================================
 
+// O escopo por dono tem teste próprio (tests/integration/escopo-por-dono.integration.test.js);
+// aqui ele deixa passar, para estes testes seguirem a sequência de consultas simulada da rota.
+jest.mock('../../src/middleware/escopoPorDono', () => ({
+    escopoPorDono: () => (req, res, next) => { req.escopo = { nivel: 'admin', isAdmin: true, canViewAll: true }; next(); },
+    bloquearEscritaDoVisualizador: (req, res, next) => next(),
+}));
+
 const request = require('supertest');
 const { createTestApp, createMockPool, generateTestToken } = require('../testHelper');
 

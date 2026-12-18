@@ -10,10 +10,15 @@ const { authMiddleware } = require('../middleware/auth');
 const { clienteValidation, idValidation } = require('../middleware/validation');
 const { activityLogMiddleware } = require('../middleware/activityLog');
 const { vendedorFilterMiddleware } = require('../middleware/vendedorFilter');
+const { escopoPorDono, bloquearEscritaDoVisualizador } = require('../middleware/escopoPorDono');
 const { exportarClientesPDF } = require('../services/pdfExportService');
 
 // Todas as rotas requerem autenticação
 router.use(authMiddleware);
+
+// O visualizador só lê; o vendedor só alcança os clientes em que é o vendedor responsável (vendedor_id)
+router.use(bloquearEscritaDoVisualizador);
+router.param('id', escopoPorDono('clientes', 'vendedor_id', 'Cliente'));
 
 /**
  * GET /api/clientes

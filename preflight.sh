@@ -21,6 +21,7 @@
 #      build do passo 4
 #
 # Uso:  ./preflight.sh            tudo
+#       (inclui o smoke do IDOR por HTTP real, backend/tests/smoke/idor-smoke.sh)
 #       ./preflight.sh --rapido   só 1 e 2 (sem Docker, sem build do frontend)
 # ---------------------------------------------------------------------------
 set -uo pipefail
@@ -121,6 +122,9 @@ else
   fi
 
   # ------------------------------------------------------------ 4. frontend
+  passo "smoke do IDOR: backend real por HTTP, dois vendedores, visualizador e admin (Postgres descartável)"
+  backend/tests/smoke/idor-smoke.sh || falhou "smoke do IDOR"
+
   passo "frontend: dependências, lint e build"
   if (cd frontend && npm ci --no-audit --no-fund >/dev/null 2>&1); then
     (cd frontend && npm run lint) || falhou "lint do frontend"

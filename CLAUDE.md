@@ -3,9 +3,11 @@
 ## Ambiente de Produção
 
 **URL:** https://erp.laticinioquatrelati.com.br
-**Servidor:** Plesk (EC2 AWS us-east-1)
-**SSH:** `ssh cloud`
-**Diretório:** `/var/www/vhosts/laticinioquatrelati.com.br/erp.laticinioquatrelati.com.br/`
+**Servidor:** notebook `cambrasair` (Ubuntu), atrás do tunnel Cloudflare `649f04c9` — desde 09/12/2026; o EC2/Plesk não tem mais o ERP.
+**SSH:** `ssh cambrasair.bureau-it.com`
+**Código:** `~/apps/quatrelati-erp/` · **Compose e `.env`:** `~/apps/quatrelati-erp-deploy/`
+
+O compose e o backup moram no repositório bit-infra (`deploy/quatrelati-erp/`). **Deploy é trabalho da sessão do bit-infra**: ela dá `git pull` no código e `docker compose up -d --build` (imagens construídas no próprio notebook, que passam o segredo `npm_token_bureau` ao build do backend). Não há deploy por GitHub Actions: o `deploy.yml` e o `deploy-quatrelati.sh` (Plesk) foram removidos. Antes de pedir deploy, rode `./preflight.sh`.
 
 ---
 
@@ -17,31 +19,22 @@
 | Banco | PostgreSQL 15 Alpine |
 | Backend | Node.js 22 + Express.js 5 |
 | Frontend | Next.js 15 (standalone) |
-| Proxy | Nginx (Plesk) |
+| Túnel | Cloudflare Tunnel |
 | CDN/WAF | Cloudflare |
 | Email | AWS SES |
 
 ---
 
-## Comandos de Deploy
+## Comandos de Deploy (executados pelo bit-infra, no cambrasair)
 
 ```bash
-# Conectar ao servidor
-ssh cloud
-
-# Diretório do projeto
-cd /var/www/vhosts/laticinioquatrelati.com.br/erp.laticinioquatrelati.com.br
-
-# Ver logs
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod logs -f
-
-# Rebuild e restart
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod build
-sudo docker compose -f docker-compose.plesk.yml --env-file .env.prod up -d
-
-# Backup do banco
-sudo docker exec quatrelati-db pg_dump -U quatrelati quatrelati_pedidos > backup.sql
+cd ~/apps/quatrelati-erp && git pull
+cd ~/apps/quatrelati-erp-deploy
+docker compose logs -f
+docker compose up -d --build
 ```
+
+Backup do banco: `deploy/quatrelati-erp/backup.sh` do bit-infra.
 
 ---
 
@@ -80,9 +73,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/p
 
 ## Arquivos de Produção
 
-- `docker-compose.plesk.yml` - Compose para deploy em Plesk
-- `.env.prod` (no servidor) - Variáveis de ambiente de produção
-- `/etc/nginx/conf.d/99-erp-quatrelati.conf` - Config nginx customizada
+- `docker-compose.plesk.yml` - Legado do Plesk (referência; o compose real está no bit-infra)
 
 ---
 

@@ -9,10 +9,14 @@ const { authMiddleware, authorize } = require('../middleware/auth');
 const { pedidoValidation, pedidoUpdateValidation, idValidation, pedidosQueryValidation } = require('../middleware/validation');
 const { activityLogMiddleware } = require('../middleware/activityLog');
 const { vendedorFilterMiddleware } = require('../middleware/vendedorFilter');
+const { escopoPorDono, bloquearEscritaDoVisualizador } = require('../middleware/escopoPorDono');
 const { exportarPedidosPDF, exportarPedidosExcel, exportarPedidoIndividualPDF } = require('../services/pdfExportService');
 
 // Todas as rotas requerem autenticação
 router.use(authMiddleware);
+// O visualizador só lê; o vendedor só alcança os pedidos em que é o criador (created_by)
+router.use(bloquearEscritaDoVisualizador);
+router.param('id', escopoPorDono('pedidos', 'created_by', 'Pedido'));
 
 /**
  * GET /api/pedidos
@@ -700,6 +704,11 @@ router.post('/', activityLogMiddleware('criar', 'pedido'), async (req, res) => {
 router.put('/:id', idValidation, activityLogMiddleware('atualizar', 'pedido'), async (req, res) => {
     const { id } = req.params;
     const { data_pedido, cliente_id, nf, data_entrega, observacoes, preco_descarga_pallet, horario_recebimento, created_by, itens } = req.body;
+
+    // Reatribuir o pedido a outro vendedor (created_by) é decisão de admin
+    if (created_by !== undefined && created_by !== null && !(req.escopo && req.escopo.isAdmin)) {
+        return res.status(403).json({ error: 'Apenas admin pode reatribuir o pedido a outro vendedor' });
+    }
 
     // Se tem itens, usar transação
     if (itens && Array.isArray(itens) && itens.length > 0) {

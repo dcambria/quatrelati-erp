@@ -29,7 +29,11 @@ psql_run() {  # lê SQL do stdin
 consulta() { psql_run -t -A -c "$1"; }
 soma() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
-psql_run <<'SQL' || exit 1
+if [[ "$MODO" == "status" ]]; then
+  # leitura pura: sem a tabela, nada foi registrado e nada é criado
+  [[ "$(consulta "SELECT to_regclass('schema_migrations') IS NOT NULL")" == "t" ]] || SEM_TABELA=1
+fi
+[[ -n "${SEM_TABELA:-}" ]] || psql_run <<'SQL' || exit 1
 CREATE TABLE IF NOT EXISTS schema_migrations (
     versao      VARCHAR(255) PRIMARY KEY,
     checksum    CHAR(64)     NOT NULL,
@@ -37,7 +41,8 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 );
 SQL
 
-aplicadas="$(consulta "SELECT versao || '|' || checksum FROM schema_migrations")" || exit 1
+aplicadas=""
+[[ -n "${SEM_TABELA:-}" ]] || aplicadas="$(consulta "SELECT versao || '|' || checksum FROM schema_migrations")" || exit 1
 rc=0; n=0
 for f in "$RAIZ"/migrations/*.sql; do
   v="$(basename "$f" .sql)"; s="$(soma "$f")"

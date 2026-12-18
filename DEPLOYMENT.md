@@ -68,6 +68,10 @@ TEST_USER_PASSWORD=yourpassword
 
 Produção roda no notebook `cambrasair`, atrás do tunnel Cloudflare, desde 09/12/2026 (o Plesk/EC2 não tem mais o ERP). Compose e backup ficam no bit-infra (`deploy/quatrelati-erp/`) e o deploy é feito pela sessão de lá: `git pull` em `~/apps/quatrelati-erp` e `docker compose up -d --build`. Veja `CLAUDE.md`. Rode `./preflight.sh` antes de pedir.
 
+### Migrações
+
+`db/migrar.sh` aplica as migrações de `db/migrations/` que faltam e registra cada uma em `schema_migrations` (versão, checksum, data), cada arquivo numa transação. Conexão por `DATABASE_URL` ou `MIGRAR_DOCKER=<container>`. `--status` lista sem alterar. **Na produção, que recebeu as migrações à mão, rode `db/migrar.sh --baseline` uma única vez** (marca todas como aplicadas sem executar) e dali em diante só `db/migrar.sh`. Migração aplicada e editada depois gera aviso e não roda de novo: mudança nova é arquivo novo.
+
 ## Docker Deployment
 
 ### Development

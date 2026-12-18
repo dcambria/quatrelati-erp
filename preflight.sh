@@ -104,11 +104,12 @@ else
       psql_in() { docker exec -i "$CONTAINER" psql -q -U quatrelati -d quatrelati_pedidos -v ON_ERROR_STOP=1 >/dev/null; }
       sql_ok=1
       psql_in < db/init.sql || { falhou "db/init.sql"; sql_ok=0; }
-      for passada in 1 2; do
-        for f in db/migrations/*.sql; do
-          psql_in < "$f" || { falhou "migração $(basename "$f") (passada $passada)"; sql_ok=0; }
-        done
-      done
+      # db/migrar.sh registra cada migração em schema_migrations; a segunda passada tem de achar tudo aplicado
+      export MIGRAR_DOCKER="$CONTAINER"
+      db/migrar.sh >/dev/null || { falhou "db/migrar.sh (1a passada)"; sql_ok=0; }
+      [[ "$(db/migrar.sh 2>&1 | tail -1)" == "0 migração(ões) aplicada(s)" ]] \
+        || { falhou "db/migrar.sh reaplicou migração na 2a passada"; sql_ok=0; }
+      db/migrar.sh --status 2>&1 | grep -q PENDENTE && { falhou "migração pendente depois de aplicar"; sql_ok=0; }
       if [[ $sql_ok -eq 1 ]]; then
         PORTA="$(docker port "$CONTAINER" 5432/tcp | head -1 | sed 's/.*://')"
         (cd backend && DATABASE_URL="postgres://quatrelati:x@127.0.0.1:$PORTA/quatrelati_pedidos" \

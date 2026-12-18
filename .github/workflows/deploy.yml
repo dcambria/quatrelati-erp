@@ -3,7 +3,7 @@
 # v1.0.0 - Build GHCR (backend + frontend) + deploy SSH
 # =====================================================
 
-name: CI/CD Pipeline
+name: Deploy (imagens GHCR)
 
 on:
   push:

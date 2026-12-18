@@ -15,7 +15,7 @@ docker rm -f "$CONT" >/dev/null 2>&1 || true
 docker run -d --name "$CONT" -e POSTGRES_USER=quatrelati -e POSTGRES_PASSWORD=x -e POSTGRES_DB=quatrelati_pedidos -p "$PG":5432 postgres:15-alpine >/dev/null
 until docker exec "$CONT" pg_isready -U quatrelati >/dev/null 2>&1; do sleep 1; done; sleep 2
 PSQL < "$RAIZ/db/init.sql" >/dev/null 2>&1
-for f in "$RAIZ"/db/migrations/*.sql; do PSQL < "$f" >/dev/null 2>&1; done
+MIGRAR_DOCKER="$CONT" "$RAIZ/db/migrar.sh" >/dev/null
 # Três pessoas de níveis diferentes (ids 9001 a 9003) e pedidos novos, ao lado dos de exemplo
 PSQL <<'SQL' >/dev/null
 INSERT INTO usuarios (id, nome, email, senha_hash, nivel, is_vendedor, pode_visualizar_todos, ativo) VALUES

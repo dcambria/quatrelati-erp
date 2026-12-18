@@ -56,7 +56,7 @@ const drawBureauLogo = (doc, x, y, scale = 0.12) => {
 /**
  * Exporta lista de pedidos filtrados para PDF
  */
-async function exportarPedidosPDF(res, { pedidos, totais, itensPorPedido, mes, ano, nomeVendedor, tipoDoc = 'pedidos' }) {
+async function exportarPedidosPDF(res, { pedidos, totais, mes, ano, nomeVendedor, tipoDoc = 'pedidos' }) {
     const logoUrl = 'https://s3.amazonaws.com/bureau-it.com/quatrelati/logo-pdf.png';
 
     let logoBuffer = null;

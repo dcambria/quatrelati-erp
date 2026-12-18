@@ -6,7 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const { authMiddleware, authorize } = require('../middleware/auth');
-const { pedidoValidation, pedidoUpdateValidation, idValidation, pedidosQueryValidation } = require('../middleware/validation');
+const { idValidation, pedidosQueryValidation } = require('../middleware/validation');
 const { activityLogMiddleware } = require('../middleware/activityLog');
 const { vendedorFilterMiddleware } = require('../middleware/vendedorFilter');
 const { escopoPorDono, bloquearEscritaDoVisualizador } = require('../middleware/escopoPorDono');

@@ -53,6 +53,7 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
       **Tipo: obra · Estimativa: 6h · Prazo: 2026-12-18 · Início: 2026-12-18**
       **Impacto: 4 · Urgência: 3 · Tendência: 2 · Esforço: 3 · Confiança: média**
       **Espera: execução · Sintoma: silencioso · Aconteceu: nunca · Reversível: sim · Risco: médio**
+      Onde parou (18/12/2026, produção e smoke): 1.9.2 com o conserto no ar no cambrasair (health 1.9.2). A prova manual com sessão de vendedor foi trocada por backend/tests/smoke/idor-smoke.sh, que sobe Postgres descartável e o backend real e confere por HTTP 20 casos (vendedor não lê, edita, cancela, entrega, exclui nem gera PDF do que é de outro; visualizador não escreve; admin alcança tudo e reatribui). Sem o escopo ele reprova 11 casos; com, passa todos. Ele roda no preflight.sh. Não foi feita requisição autenticada contra a produção, que exigiria credencial de usuário real.
       ClickUp: <https://app.clickup.com/t/17tr6jhka2f>
 - [/] **CI do ERP vermelho: Backend Tests reprova por cobertura e o deploy.yml não publica**
       Achado em 17/12/2026 nesta sessão e confirmado pela sessão bit-claude-plugins-80 (card 17tr6jhjmq0): o CI falhou em 81 das 82 execuções de dezembro e as versões 1.8.0 a 1.9.2 saíram mesmo assim, pelo caminho manual. O ci.yml reprova sempre no Backend Tests e o deploy.yml sempre no Build Backend Image; Deploy to Production e Verify Deployment nunca rodaram no mês. Com tudo sempre vermelho, um vermelho verdadeiro não se distingue do ruído.

@@ -27,6 +27,7 @@ const configuracoesRoutes = require('./routes/configuracoes');
 const contactRoutes = require('./routes/contact');
 const contatosRoutes = require('./routes/contatos');
 const intercomRoutes = require('./routes/intercom');
+const relatosRoutes = require('./routes/relatos');
 
 // Importar utilitários
 const { getTrustProxyHops } = require('./utils/trustProxy');
@@ -95,6 +96,7 @@ app.use('/api/configuracoes', configuracoesRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/contatos', contatosRoutes);
 app.use('/api/intercom', intercomRoutes);
+app.use('/api/relatos', relatosRoutes);
 
 // Middleware de tratamento de erros 404
 app.use((req, res, next) => {

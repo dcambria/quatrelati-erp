@@ -1,5 +1,6 @@
 // =====================================================
 // Sidebar - Menu lateral responsivo
+// v1.7.0 - Botão "Relatar problema" no menu do usuário (liga por RELATOS_TOKEN no backend)
 // v1.6.0 - Itens de administração vão para o menu do usuário; sai o item Contatos
 // v1.5.0 - Mini app de chat da equipe entre o menu e o usuário
 // v1.4.0 - Tema, perfil e Sair passam para o menu do usuário
@@ -29,6 +30,7 @@ import {
   Eye,
   XCircle,
   Activity,
+  MessageSquareWarning,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -36,6 +38,7 @@ import { useSidebar } from '../../contexts/SidebarContext';
 import { useVendedorFilter } from '../../contexts/VendedorFilterContext';
 import Gravatar from '../ui/Gravatar';
 import MiniAppEquipe from './MiniAppEquipe';
+import RelatarProblema from './RelatarProblema';
 
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -84,6 +87,16 @@ export default function Sidebar() {
       document.removeEventListener('keydown', esc);
     };
   }, [menuAberto]);
+
+  // Relatar problema: o item só aparece quando o backend tem RELATOS_TOKEN (estado 200; sem ele, 404)
+  const [relatosAtivo, setRelatosAtivo] = useState(false);
+  const [relatoAberto, setRelatoAberto] = useState(false);
+  useEffect(() => {
+    fetch('/api/relatos/estado', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setRelatosAtivo(d?.ativo === true))
+      .catch(() => {});
+  }, []);
 
   const isActive = (href) => {
     if (href === '/') return pathname === '/';
@@ -320,6 +333,16 @@ export default function Sidebar() {
                       })}
                     </>
                   )}
+                  {relatosAtivo && (
+                    <button
+                      role="menuitem"
+                      onClick={() => { setMenuAberto(false); setRelatoAberto(true); }}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+                    >
+                      <MessageSquareWarning className="w-4 h-4" />
+                      Relatar problema
+                    </button>
+                  )}
                   <button
                     role="menuitem"
                     onClick={() => { toggleTheme(); setMenuAberto(false); }}
@@ -371,6 +394,9 @@ export default function Sidebar() {
           </div>
         </div>
       </aside>
+
+      {/* Fora do aside: o transform da lateral prenderia o modal fixo dentro dela */}
+      {relatosAtivo && <RelatarProblema aberto={relatoAberto} aoFechar={() => setRelatoAberto(false)} />}
     </>
   );
 }

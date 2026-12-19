@@ -37,6 +37,7 @@ E2E_SPECS=(
   tests/menu-usuario.spec.js
   tests/assinatura-bureau.spec.js
   tests/mini-app-equipe.spec.js
+  tests/relatar-problema.spec.js
   tests/pedidos-liberado.spec.js
   tests/datatable-tabelas.spec.js
 )

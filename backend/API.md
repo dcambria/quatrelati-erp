@@ -450,6 +450,27 @@ Upload company logo.
 
 ---
 
+## Relatos Endpoints
+
+Botão "Relatar problema". Desligado sem `RELATOS_TOKEN` (ou sem `RELATOS_URL` válida): todas as
+rotas respondem **404**. Com elas, o backend repassa ao bit-pendencias-agente (`{RELATOS_URL}/relatos`,
+`Authorization: Bearer RELATOS_TOKEN`). O relator (`sub`, nome, e-mail, nível) vem sempre do usuário
+logado, nunca do corpo. Contrato: `bit-servertools/docs/superpowers/specs/2026-10-07-relatos-painel-design.md`.
+
+### GET /relatos/estado
+`200 { "ativo": true }` quando ligado. Não consulta o agente.
+
+### POST /relatos
+**Body:** `{ "titulo": "até 150", "descricao": "até 5000", "contexto": { "url": "...", "navegador": "..." } }`
+**Respostas:** `201 { "id": "..." }` · `400` corpo inválido · `409` conta sem vínculo com o bit-auth ·
+`502 { "error", "motivo" }` agente fora (`indisponivel`, `token-recusado`, `agente-sem-rota`, `http-N`, `resposta-invalida`).
+
+### GET /relatos
+Os relatos do próprio usuário (`GET {RELATOS_URL}/relatos?relator=<sub>`): lista do contrato
+(`id`, `criado_em`, `resumo`, `estado`, `tarefa`, `motivo`, `resposta`). Sem vínculo com o bit-auth: `[]`.
+
+---
+
 ## Error Responses
 
 All endpoints return errors in this format:

@@ -260,7 +260,7 @@ export default function Sidebar() {
           )}
 
           {/* Menu */}
-          <nav className="flex-1 p-2 space-y-1 overflow-y-auto scrollbar-thin">
+          <nav className="flex-initial min-h-[120px] p-2 space-y-1 overflow-y-auto scrollbar-thin">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -291,7 +291,7 @@ export default function Sidebar() {
           <MiniAppEquipe recolhidaLateral={isCollapsed && !isMobile} aoExpandirLateral={toggleCollapsed} />
 
           {/* Rodapé: só o usuário; tema, perfil e sair ficam no menu dele */}
-          <div className="p-3 border-t border-blue-200 dark:border-gray-800">
+          <div className="mt-auto p-3 border-t border-blue-200 dark:border-gray-800">
             <div className="relative" ref={menuUsuarioRef}>
               {menuAberto && (
                 <div

@@ -1,5 +1,6 @@
 // =====================================================
 // MiniAppEquipe - Chat da equipe (bit-intercom) no menu lateral
+// v1.3.0 - Altura variável: o chat ocupa todo o espaço livre da lateral (mínimo 320 px)
 // v1.2.0 - Primeiro acesso e segundo sem-sessao mostram aviso em vez de insistir
 // v1.1.0 - Contrato real da /mini: bilhete de uso único e recados com origem bit-intercom
 // v1.0.0 - Painel compacto do bit-intercom embutido; liga por INTERCOM_MINI_TOKEN no backend
@@ -102,7 +103,9 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
   return (
     <section
       aria-label="Chat da equipe"
-      className="flex-shrink-0 border-t border-blue-200 dark:border-gray-800"
+      className={`border-t border-blue-200 dark:border-gray-800 flex flex-col ${
+        aberto && !recolhidaLateral ? 'flex-1 min-h-[320px]' : 'flex-shrink-0'
+      }`}
     >
       {recolhidaLateral ? (
         <button
@@ -135,7 +138,7 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
           A conversa foi encerrada. Recarregue a página para voltar.
         </p>
       )}
-      <div className={aberto && !recolhidaLateral ? 'block' : 'hidden'}>
+      <div className={aberto && !recolhidaLateral ? 'flex-1 min-h-0' : 'hidden'}>
         <iframe
           title="Chat da equipe"
           src={config.url}
@@ -143,8 +146,7 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
           allow="clipboard-write"
           loading="lazy"
           referrerPolicy="strict-origin"
-          className="w-full border-0 bg-white dark:bg-gray-900"
-          style={{ height: 'min(360px, 30vh)' }}
+          className="w-full h-full border-0 bg-white dark:bg-gray-900"
         />
       </div>
     </section>

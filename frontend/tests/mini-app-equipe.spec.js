@@ -58,6 +58,23 @@ test.describe('Mini app de chat da equipe', () => {
     await expect(secao(page)).toHaveCount(0);
   });
 
+  test('a altura do chat acompanha o espaço livre da lateral, com mínimo de 320 px', async ({ page }) => {
+    await simular(page);
+    await page.setViewportSize({ width: 1280, height: 1200 });
+    await page.goto('/pedidos');
+    const iframe = secao(page).locator('iframe');
+    await expect(iframe).toBeVisible();
+    const alta = (await iframe.boundingBox()).height;
+    expect(alta).toBeGreaterThan(360); // o teto da altura fixa de antes: numa tela alta, o chat cresce além dele
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(async () => (await iframe.boundingBox()).height).toBeLessThan(alta);
+    expect((await iframe.boundingBox()).height).toBeGreaterThanOrEqual(270); // mínimo de 320 px da seção, menos o cabeçalho "Equipe"
+
+    // O usuário continua à vista no pé da lateral
+    await expect(page.locator('aside').getByRole('button', { name: 'Menu do usuário' })).toBeInViewport();
+  });
+
   test('ligado: o painel aparece no menu, com o tema e o contador de não lidas', async ({ page }) => {
     await simular(page);
     await page.goto('/pedidos');

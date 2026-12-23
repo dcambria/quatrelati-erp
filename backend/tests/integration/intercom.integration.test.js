@@ -6,7 +6,7 @@ const request = require('supertest');
 const { createTestApp, createMockPool, generateTestToken } = require('../testHelper');
 const intercomRoutes = require('../../src/routes/intercom');
 
-const ENV = ['INTERCOM_MINI_TOKEN', 'INTERCOM_URL'];
+const ENV = ['INTERCOM_MINI_TOKEN', 'INTERCOM_URL', 'INTERCOM_MODO_LATERAL'];
 
 describe('GET /api/intercom/mini', () => {
     let app;
@@ -46,6 +46,15 @@ describe('GET /api/intercom/mini', () => {
         expect(res.headers['cache-control']).toBe('no-store');
     });
 
+    it('informa lateral:true quando INTERCOM_MODO_LATERAL=1', async () => {
+        process.env.INTERCOM_MINI_TOKEN = 't';
+        process.env.INTERCOM_MODO_LATERAL = '1';
+        mockPool.query.mockResolvedValueOnce({ rows: [{ bit_auth_sub: 'sub-wilson' }] });
+        global.fetch.mockResolvedValueOnce(resposta(201, { bilhete: 'b1', expira_em: 'x', url: '/mini?embutido=1#bilhete=b1' }));
+        const res = await chamar();
+        expect(res.body.lateral).toBe(true);
+    });
+
     it('pede o bilhete com o sub da pessoa e devolve a URL do iframe', async () => {
         process.env.INTERCOM_MINI_TOKEN = 'segredo-de-teste';
         mockPool.query.mockResolvedValueOnce({ rows: [{ bit_auth_sub: 'sub-wilson' }] });
@@ -59,6 +68,7 @@ describe('GET /api/intercom/mini', () => {
             ativo: true,
             url: 'https://intercom.bureau-it.com/mini?embutido=1#bilhete=b1',
             origem: 'https://intercom.bureau-it.com',
+            lateral: false,
         });
         const [alvo, opcoes] = global.fetch.mock.calls[0];
         expect(String(alvo)).toBe('https://intercom.bureau-it.com/api/v1/internal/mini/bilhete-por-pessoa');

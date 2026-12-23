@@ -9,7 +9,7 @@ const { test, expect } = require('@playwright/test');
 const ORIGEM = 'https://intercom.test';
 const PAINEL = `${ORIGEM}/mini?embutido=1#bilhete=bilhete-de-teste`;
 
-async function simular(page, { mini = true, motivo = null } = {}) {
+async function simular(page, { mini = true, motivo = null, lateral = false } = {}) {
   const estado = { chamadasApiMini: 0 };
   const usuario = { id: 7, nome: 'Wilson Teste', email: 'wilson@example.com', nivel: 'vendedor', is_vendedor: true, pode_visualizar_todos: true };
   await page.addInitScript((chave) => localStorage.setItem(chave, 'true'), `quatrelati_tour_completed_${usuario.id}`);
@@ -24,7 +24,7 @@ async function simular(page, { mini = true, motivo = null } = {}) {
     if (caminho === '/auth/cabecalho/apps') return json({ disponivel: true, apps: [] });
     if (caminho === '/auth/me') return json({ user: usuario });
     if (caminho === '/intercom/mini') { estado.chamadasApiMini++; }
-    if (caminho === '/intercom/mini') return json(mini ? { ativo: true, url: PAINEL, origem: ORIGEM } : { ativo: false, url: null, origem: null, ...(motivo ? { motivo } : {}) });
+    if (caminho === '/intercom/mini') return json(mini ? { ativo: true, url: PAINEL, origem: ORIGEM, lateral } : { ativo: false, url: null, origem: null, ...(motivo ? { motivo } : {}) });
     if (caminho === '/pedidos') return json({ pedidos: [], totais: {}, pagination: { page: 1, limit: 50, total: 0, totalPages: 1 } });
     if (caminho === '/clientes') return json({ clientes: [] });
     if (caminho === '/produtos') return json({ produtos: [] });
@@ -41,6 +41,9 @@ async function simular(page, { mini = true, motivo = null } = {}) {
       body: `<body style="font-family:sans-serif;margin:0;padding:12px"><b id="t"></b><p>Painel compacto simulado</p>
         <script>
           document.getElementById('t').textContent = 'bilhete=' + new URLSearchParams(location.hash.slice(1)).get('bilhete');
+          window.__recebidas = [];
+          addEventListener('message', (e) => window.__recebidas.push(e.data));
+          parent.postMessage({ origem: 'bit-intercom', estado: 'pronto' }, '*');
           parent.postMessage({ origem: 'bit-intercom', estado: 'nao-lidas', total: 3 }, '*');
         </script></body>`,
     });
@@ -132,6 +135,75 @@ test.describe('Mini app de chat da equipe', () => {
     await secao(page).getByRole('separator', { name: 'Ajustar a altura do chat' }).dblclick();
     await expect.poll(async () => (await cartao.boundingBox()).height).toBeGreaterThan(menor + 40);
     expect(await page.evaluate(() => localStorage.getItem('quatrelati_mini_equipe_altura_7'))).toBeNull();
+  });
+
+  test('modo lateral: liga lateral=1, manda o tema depois do pronto e a cada troca, sem recarregar', async ({ page }) => {
+    const estado = await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    const iframe = secao(page).locator('iframe');
+    await expect(iframe).toHaveAttribute('src', /\/mini\?embutido=1&lateral=1#bilhete=/);
+    const quadro = page.frameLocator('aside iframe').locator('body');
+    await expect.poll(() => quadro.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'claro', acento: '#D4A017' });
+    const antes = estado.chamadasMini;
+    await page.locator('aside').getByRole('button', { name: /Menu do usuário/ }).click();
+    await page.getByRole('menuitem', { name: /Modo Escuro/ }).click();
+    await expect.poll(() => quadro.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'escuro', acento: '#D4A017' });
+    expect(estado.chamadasMini).toBe(antes);
+  });
+
+  test('modo lateral: os botões do cabeçalho mandam buscar e nova-conversa ao painel', async ({ page }) => {
+    await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    const quadro = page.frameLocator('aside iframe').locator('body');
+    await secao(page).getByRole('button', { name: 'Buscar nas conversas' }).click();
+    await secao(page).getByRole('button', { name: 'Nova conversa' }).click();
+    const recebidas = () => quadro.evaluate(() => window.__recebidas);
+    await expect.poll(recebidas).toContainEqual({ origem: 'erp', acao: 'buscar' });
+    await expect.poll(recebidas).toContainEqual({ origem: 'erp', acao: 'nova-conversa' });
+  });
+
+  test('modo lateral: abrir-moldura abre a moldura grande com bilhete novo; fechar manda abrir-canal', async ({ page }) => {
+    const estado = await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    const pequeno = page.frameLocator('aside iframe').locator('body');
+    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
+    const antes = estado.chamadasApiMini;
+    await pequeno.evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
+    const dialogo = page.getByRole('dialog', { name: 'Nova conversa' });
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.locator('iframe')).toHaveAttribute('src', /embutido=1&lateral=1&abrir=nova-conversa#bilhete=/);
+    expect(estado.chamadasApiMini).toBe(antes + 1);
+
+    const canal = '0b6f6f66-1d34-4c1e-9f0a-2f6f2f0d9a11';
+    await dialogo.frameLocator('iframe').locator('body').evaluate((_, c) => parent.postMessage({ origem: 'bit-intercom', estado: 'fechar-moldura', canal: c }, '*'), canal);
+    await expect(dialogo).toHaveCount(0);
+    await expect.poll(() => pequeno.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', acao: 'abrir-canal', canal });
+  });
+
+  test('modo lateral: canal que não é uuid não é repassado, e Esc fecha a moldura', async ({ page }) => {
+    await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    const pequeno = page.frameLocator('aside iframe').locator('body');
+    await pequeno.evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
+    const dialogo = page.getByRole('dialog', { name: 'Nova conversa' });
+    await expect(dialogo).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialogo).toHaveCount(0);
+    await pequeno.evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
+    await dialogo.frameLocator('iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'fechar-moldura', canal: '<script>' }, '*'));
+    await expect(dialogo).toHaveCount(0);
+    const recebidas = await pequeno.evaluate(() => window.__recebidas);
+    expect(recebidas.some((m) => m.acao === 'abrir-canal')).toBe(false);
+  });
+
+  test('sem o modo lateral nada muda: sem lateral=1, sem botões e sem mensagens ao painel', async ({ page }) => {
+    await simular(page);
+    await page.goto('/pedidos');
+    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
+    await expect(secao(page).locator('iframe')).toHaveAttribute('src', /\/mini\?embutido=1#bilhete=/);
+    await expect(secao(page).getByRole('button', { name: 'Nova conversa' })).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(await page.frameLocator('aside iframe').locator('body').evaluate(() => window.__recebidas)).toEqual([]);
   });
 
   test('ligado: o painel aparece no menu, com o tema e o contador de não lidas', async ({ page }) => {

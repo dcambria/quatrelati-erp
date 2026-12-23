@@ -1,5 +1,6 @@
 // =====================================================
 // MiniAppEquipe - Chat da equipe (bit-intercom) no menu lateral
+// v1.5.0 - Modo lateral: tema por postMessage, ações no cabeçalho e moldura grande para Nova conversa
 // v1.4.0 - Cartão com rótulo "Conversas", cabeçalho como item do menu, ponto na lateral recolhida, alça de altura por usuário
 // v1.3.0 - Altura variável: o chat ocupa todo o espaço livre da lateral (mínimo 320 px)
 // v1.2.0 - Primeiro acesso e segundo sem-sessao mostram aviso em vez de insistir
@@ -24,14 +25,25 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MessageCircle, ChevronDown } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { MessageCircle, ChevronDown, Search, SquarePen, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const CHAVE_ABERTO = 'quatrelati_mini_equipe_aberto';
 const CHAVE_ALTURA = 'quatrelati_mini_equipe_altura'; // por usuário: sufixo _<id>
 const ALTURA_MIN = 240;
 const PASSO_TECLADO = 24;
+const ACENTO = '#D4A017'; // dourado Quatrelati, enviado ao painel no modo lateral
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
+
+// Acrescenta parâmetros à URL do painel antes do fragmento (o bilhete fica no #)
+function comParametros(url, extras) {
+  const u = new URL(url);
+  Object.entries(extras).forEach(([k, v]) => u.searchParams.set(k, v));
+  return u.toString();
+}
 
 export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLateral }) {
   const [config, setConfig] = useState(null);
@@ -40,6 +52,11 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
   const [aviso, setAviso] = useState(null); // 'primeiro_acesso' | 'recarregue'
   const renovou = useRef(false);
   const { user } = useAuth();
+  const { theme } = useTheme();
+  const [pronto, setPronto] = useState(false);
+  const [moldura, setMoldura] = useState(null); // URL da moldura grande (Nova conversa) ou null
+  const iframeRef = useRef(null);
+  const molduraRef = useRef(null);
   const [alturaPx, setAlturaPx] = useState(null); // null = automática (ocupa o espaço livre)
   const cartaoRef = useRef(null);
   const [arrastando, setArrastando] = useState(false);
@@ -107,14 +124,41 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
     } catch { /* sem localStorage */ }
   }, [carregar]);
 
+  // ERP -> painel (modo lateral). Sempre com origem 'erp' e só para a origem que o backend informou
+  const enviar = useCallback((msg) => {
+    if (!config?.lateral) return;
+    iframeRef.current?.contentWindow?.postMessage({ origem: 'erp', ...msg }, config.origem);
+  }, [config]);
+
+  const abrirMoldura = useCallback(() => {
+    // A moldura é outro quadro, com bilhete próprio (o do quadro pequeno já foi gasto)
+    fetch('/api/intercom/mini', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => { if (c?.ativo) setMoldura(comParametros(c.url, { embutido: '1', lateral: '1', abrir: 'nova-conversa' })); })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!config) return undefined;
     const ouvir = (e) => {
       if (e.origin !== config.origem) return;
       if (e.data?.origem !== 'bit-intercom') return;
+      // Recados da moldura grande: só o fechamento interessa
+      if (molduraRef.current && e.source === molduraRef.current.contentWindow) {
+        if (e.data.estado === 'fechar-moldura' || e.data.estado === 'sem-sessao') {
+          setMoldura(null);
+          if (typeof e.data.canal === 'string' && UUID.test(e.data.canal)) enviar({ acao: 'abrir-canal', canal: e.data.canal });
+        }
+        return;
+      }
       if (e.data.estado === 'nao-lidas' && Number.isFinite(e.data.total)) {
         setNaoLidas(Math.max(0, Math.floor(e.data.total)));
+      } else if (e.data.estado === 'pronto') {
+        setPronto(true);
+      } else if (e.data.estado === 'abrir-moldura' && e.data.acao === 'nova-conversa' && config.lateral) {
+        abrirMoldura();
       } else if (e.data.estado === 'sem-sessao') {
+        setPronto(false);
         if (!renovou.current) {
           // O bilhete venceu ou já foi usado: pede outro, uma vez só, para não entrar em laço
           renovou.current = true;
@@ -127,7 +171,20 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
     };
     window.addEventListener('message', ouvir);
     return () => window.removeEventListener('message', ouvir);
-  }, [config, carregar]);
+  }, [config, carregar, enviar, abrirMoldura]);
+
+  // O tema vai depois do 'pronto' e a cada troca, sem recarregar o quadro
+  useEffect(() => {
+    if (pronto) enviar({ estado: 'tema', tema: theme === 'dark' ? 'escuro' : 'claro', acento: ACENTO });
+  }, [pronto, theme, enviar]);
+
+  // Esc fecha a moldura
+  useEffect(() => {
+    if (!moldura) return undefined;
+    const tecla = (e) => { if (e.key === 'Escape') setMoldura(null); };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [moldura]);
 
   if (!config && aviso !== 'primeiro_acesso') return null;
 
@@ -216,18 +273,32 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
             <span className="mt-1 h-1 w-8 rounded-full bg-gray-300 dark:bg-gray-600 group-hover:bg-quatrelati-blue-500 dark:group-hover:bg-quatrelati-gold-500 group-focus-visible:bg-quatrelati-blue-500 dark:group-focus-visible:bg-quatrelati-gold-500 transition-colors" />
           </div>
         )}
-        {/* Cabeçalho igual a um item do menu: ícone, rótulo, selo na ponta */}
-        <button
-          type="button"
-          onClick={alternar}
-          aria-expanded={aberto}
-          className="flex-shrink-0 w-full flex items-center gap-3 px-3 pt-3.5 pb-2.5 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-        >
-          <MessageCircle className="w-5 h-5 flex-shrink-0" />
-          <span className="font-medium flex-1 text-left">Equipe</span>
-          {selo}
-          <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${aberto ? '' : '-rotate-90'}`} />
-        </button>
+        {/* Cabeçalho igual a um item do menu: ícone, rótulo, selo na ponta (e, no modo lateral, as ações do chat) */}
+        <div className="flex-shrink-0 flex items-center text-gray-600 dark:text-gray-400 pt-0.5">
+          <button
+            type="button"
+            onClick={alternar}
+            aria-expanded={aberto}
+            className="flex-1 min-w-0 flex items-center gap-3 pl-3 pr-2 pt-3.5 pb-2.5 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          >
+            <MessageCircle className="w-5 h-5 flex-shrink-0" />
+            <span className="font-medium flex-1 text-left">Equipe</span>
+            {selo}
+            {!(config.lateral && aberta) && <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${aberto ? '' : '-rotate-90'}`} />}
+          </button>
+          {config.lateral && aberta && pronto && (
+            <div className="flex items-center gap-0.5 pr-2 pt-1.5">
+              <button type="button" onClick={() => enviar({ acao: 'buscar' })} aria-label="Buscar nas conversas" title="Buscar"
+                className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
+                <Search className="w-4 h-4" />
+              </button>
+              <button type="button" onClick={() => enviar({ acao: 'nova-conversa' })} aria-label="Nova conversa" title="Nova conversa"
+                className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-quatrelati-blue-600 dark:text-quatrelati-gold-500">
+                <SquarePen className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </div>
         {aviso === 'recarregue' && aberta && (
           <p role="status" className="px-3 py-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
             A conversa foi encerrada. Recarregue a página para voltar.
@@ -237,7 +308,8 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
         <div className={aberta ? 'flex-1 min-h-0' : 'hidden'}>
           <iframe
             title="Chat da equipe"
-            src={config.url}
+            ref={iframeRef}
+            src={config.lateral ? comParametros(config.url, { embutido: '1', lateral: '1' }) : config.url}
             sandbox={SANDBOX}
             allow="clipboard-write"
             loading="lazy"
@@ -246,6 +318,29 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
           />
         </div>
       </div>
+      {moldura && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-gray-900/60 p-4"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) setMoldura(null); }}
+        >
+          <div role="dialog" aria-modal="true" aria-label="Nova conversa" className="relative flex flex-col w-full max-w-3xl h-[80vh] overflow-hidden rounded-2xl border border-blue-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl">
+            <button type="button" onClick={() => setMoldura(null)} aria-label="Fechar" title="Fechar"
+              className="absolute top-3 right-3 z-10 p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
+              <X className="w-5 h-5" />
+            </button>
+            <iframe
+              ref={molduraRef}
+              title="Nova conversa"
+              src={moldura}
+              sandbox={SANDBOX}
+              allow="clipboard-write"
+              referrerPolicy="strict-origin"
+              className="w-full h-full border-0 bg-white dark:bg-gray-900"
+            />
+          </div>
+        </div>,
+        document.body,
+      )}
     </section>
   );
 }

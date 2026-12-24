@@ -69,10 +69,69 @@ test.describe('Mini app de chat da equipe', () => {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect.poll(async () => (await iframe.boundingBox()).height).toBeLessThan(alta);
-    expect((await iframe.boundingBox()).height).toBeGreaterThanOrEqual(270); // mínimo de 320 px da seção, menos o cabeçalho "Equipe"
+    expect((await iframe.boundingBox()).height).toBeGreaterThanOrEqual(220); // mínimo de 280 px do cartão, menos o cabeçalho "Equipe"
 
     // O usuário continua à vista no pé da lateral
     await expect(page.locator('aside').getByRole('button', { name: 'Menu do usuário' })).toBeInViewport();
+  });
+
+  test('o chat é um cartão separado do menu, com rótulo, cantos de 10 px e respiro de 16 px', async ({ page }) => {
+    await simular(page);
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.goto('/pedidos');
+    await expect(secao(page).getByText('Conversas', { exact: true })).toBeVisible();
+    const cartao = page.getByTestId('mini-equipe-cartao');
+    await expect(cartao).toBeVisible();
+    await expect(cartao).toHaveCSS('border-top-left-radius', '10px');
+    const lateral = await page.locator('aside').boundingBox();
+    const caixa = await cartao.boundingBox();
+    expect(Math.round(caixa.x - lateral.x)).toBe(16);
+    // O cabeçalho é uma linha só, igual a um item do menu: ícone, "Equipe" e o selo na ponta
+    const cab = secao(page).getByRole('button', { name: /Equipe/ });
+    expect((await cab.boundingBox()).height).toBeLessThan(60);
+    await expect(cab.getByTestId('mini-equipe-contador')).toHaveText('3');
+  });
+
+  test('a lateral recolhida mostra um ponto sobre o ícone, e o painel não é recarregado', async ({ page }) => {
+    const estado = await simular(page);
+    await page.goto('/pedidos');
+    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
+    const antes = estado.chamadasMini;
+    await page.locator('aside').getByRole('button', { name: /Recolher|Expandir/ }).first().click();
+    await expect(page.getByTestId('mini-equipe-ponto')).toBeVisible();
+    await expect(page.getByTestId('mini-equipe-contador')).toBeHidden();
+    await page.locator('aside').getByRole('button', { name: /Recolher|Expandir/ }).first().click();
+    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
+    expect(estado.chamadasMini).toBe(antes); // o bilhete só vale uma vez
+  });
+
+  test('a alça ajusta a altura, guarda a escolha por usuário e o duplo clique volta ao automático', async ({ page }) => {
+    await simular(page);
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.goto('/pedidos');
+    const cartao = page.getByTestId('mini-equipe-cartao');
+    const alca = secao(page).getByRole('separator', { name: 'Ajustar a altura do chat' });
+    await expect(alca).toBeVisible();
+    const inicial = (await cartao.boundingBox()).height;
+
+    const caixa = await alca.boundingBox();
+    const x = caixa.x + caixa.width / 2;
+    const y = caixa.y + 4;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 60, { steps: 6 }); // para baixo: o chat encolhe
+    await page.mouse.up();
+    const menor = (await cartao.boundingBox()).height;
+    expect(menor).toBeLessThan(inicial - 40);
+    expect(await page.evaluate(() => localStorage.getItem('quatrelati_mini_equipe_altura_7'))).toBe(String(Math.round(menor)));
+
+    await page.reload();
+    await expect(cartao).toBeVisible();
+    await expect.poll(async () => Math.round((await cartao.boundingBox()).height)).toBe(Math.round(menor));
+
+    await secao(page).getByRole('separator', { name: 'Ajustar a altura do chat' }).dblclick();
+    await expect.poll(async () => (await cartao.boundingBox()).height).toBeGreaterThan(menor + 40);
+    expect(await page.evaluate(() => localStorage.getItem('quatrelati_mini_equipe_altura_7'))).toBeNull();
   });
 
   test('ligado: o painel aparece no menu, com o tema e o contador de não lidas', async ({ page }) => {

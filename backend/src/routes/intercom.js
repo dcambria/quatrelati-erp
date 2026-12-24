@@ -1,5 +1,6 @@
 // =====================================================
 // Rotas do mini app de chat da equipe (bit-intercom)
+// v2.1.0 - Informa `lateral` (INTERCOM_MODO_LATERAL=1) para o ERP ligar o modo lateral do painel
 // v2.0.0 - O backend pede o bilhete de uso único por pessoa ao bit-intercom
 // =====================================================
 //
@@ -75,7 +76,9 @@ router.get('/mini', async (req, res) => {
         const url = new URL(dados.url, base);
         // A URL do bilhete tem de ser da mesma origem que o backend contactou
         if (url.origin !== base.origin) return res.json(DESLIGADO);
-        return res.json({ ativo: true, url: url.toString(), origem: base.origin });
+        // lateral: o bit-intercom já entende ?lateral=1 (tema, ações e moldura por postMessage).
+        // Liga com INTERCOM_MODO_LATERAL=1 só depois de o intercom novo estar no ar.
+        return res.json({ ativo: true, url: url.toString(), origem: base.origin, lateral: process.env.INTERCOM_MODO_LATERAL === '1' });
     } catch (erro) {
         console.warn(`[INTERCOM] mini app indisponível: ${erro.name}`);
         return res.json(DESLIGADO);

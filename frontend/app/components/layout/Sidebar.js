@@ -4,6 +4,7 @@
 // v1.6.0 - Itens de administração vão para o menu do usuário; sai o item Contatos
 // v1.5.0 - Mini app de chat da equipe entre o menu e o usuário
 // v1.4.0 - Tema, perfil e Sair passam para o menu do usuário
+// v1.4.0 - O chat da equipe saiu da lateral (agora é um botão flutuante no layout)
 // v1.3.0 - Botão flutuante de recolher/expandir
 //          Filtro "Ver como" expande sidebar ao clicar
 // =====================================================
@@ -37,7 +38,6 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import { useVendedorFilter } from '../../contexts/VendedorFilterContext';
 import Gravatar from '../ui/Gravatar';
-import MiniAppEquipe from './MiniAppEquipe';
 import RelatarProblema from './RelatarProblema';
 
 const menuItems = [
@@ -260,7 +260,7 @@ export default function Sidebar() {
           )}
 
           {/* Menu */}
-          <nav className="flex-initial min-h-[120px] p-2 space-y-1 overflow-y-auto scrollbar-thin">
+          <nav className="flex-1 min-h-[120px] p-2 space-y-1 overflow-y-auto scrollbar-thin">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -286,9 +286,6 @@ export default function Sidebar() {
               );
             })}
           </nav>
-
-          {/* Mini app de chat da equipe: só aparece com INTERCOM_MINI_URL no backend */}
-          <MiniAppEquipe recolhidaLateral={isCollapsed && !isMobile} aoExpandirLateral={toggleCollapsed} />
 
           {/* Rodapé: só o usuário; tema, perfil e sair ficam no menu dele */}
           <div className="mt-auto p-3 border-t border-blue-200 dark:border-gray-800">

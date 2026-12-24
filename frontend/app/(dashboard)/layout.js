@@ -13,6 +13,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { SidebarProvider, useSidebar } from '../contexts/SidebarContext';
 import { VendedorFilterProvider } from '../contexts/VendedorFilterContext';
 import Sidebar from '../components/layout/Sidebar';
+import MiniAppEquipe from '../components/layout/MiniAppEquipe';
 import Lancador from '../components/layout/Lancador';
 import BureauLogo from '../components/common/BureauLogo';
 import { LoadingPage } from '../components/ui/Loading';
@@ -86,12 +87,15 @@ function DashboardContent({ children }) {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 dark:bg-gradient-to-br dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
       <MobileHeader />
       <Sidebar />
-      <main className={`${mainMargin} min-h-screen flex flex-col transition-all duration-300`}>
+      <main className={`${mainMargin} min-h-screen flex flex-col transition-all duration-300 pb-20`}>
         <div className="flex-1">
           {children}
         </div>
         <BureauLogo />
       </main>
+
+      {/* Chat da equipe: botão no canto e painel à direita; só aparece com INTERCOM_MINI_TOKEN no backend */}
+      <MiniAppEquipe />
 
       {/* Tour guiada */}
       <GuidedTour

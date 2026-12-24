@@ -141,7 +141,7 @@ test.describe('Mini app de chat da equipe', () => {
     const estado = await simular(page, { lateral: true });
     await page.goto('/pedidos');
     const iframe = secao(page).locator('iframe');
-    await expect(iframe).toHaveAttribute('src', /\/mini\?embutido=1&lateral=1#bilhete=/);
+    await expect(iframe).toHaveAttribute('src', /\/mini\?embutido=1&lateral=1&tema=light#bilhete=/);
     const quadro = page.frameLocator('aside iframe').locator('body');
     await expect.poll(() => quadro.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'claro', acento: '#D4A017' });
     const antes = estado.chamadasMini;
@@ -149,6 +149,7 @@ test.describe('Mini app de chat da equipe', () => {
     await page.getByRole('menuitem', { name: /Modo Escuro/ }).click();
     await expect.poll(() => quadro.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'escuro', acento: '#D4A017' });
     expect(estado.chamadasMini).toBe(antes);
+    await expect(iframe).toHaveAttribute('src', /&tema=light#bilhete=/); // a URL não muda com o tema
   });
 
   test('modo lateral: os botões do cabeçalho mandam buscar e nova-conversa ao painel', async ({ page }) => {
@@ -171,7 +172,7 @@ test.describe('Mini app de chat da equipe', () => {
     await pequeno.evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
     const dialogo = page.getByRole('dialog', { name: 'Nova conversa' });
     await expect(dialogo).toBeVisible();
-    await expect(dialogo.locator('iframe')).toHaveAttribute('src', /embutido=1&lateral=1&abrir=nova-conversa#bilhete=/);
+    await expect(dialogo.locator('iframe')).toHaveAttribute('src', /embutido=1&lateral=1&tema=light&abrir=nova-conversa#bilhete=/);
     expect(estado.chamadasApiMini).toBe(antes + 1);
 
     const canal = '0b6f6f66-1d34-4c1e-9f0a-2f6f2f0d9a11';

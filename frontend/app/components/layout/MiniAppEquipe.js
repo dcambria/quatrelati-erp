@@ -54,6 +54,7 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
   const { user } = useAuth();
   const { theme } = useTheme();
   const [pronto, setPronto] = useState(false);
+  const temaInicial = useRef(theme); // vai na URL só na montagem: mudar a URL recarregaria o quadro e gastaria o bilhete
   const [moldura, setMoldura] = useState(null); // URL da moldura grande (Nova conversa) ou null
   const iframeRef = useRef(null);
   const molduraRef = useRef(null);
@@ -134,7 +135,7 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
     // A moldura é outro quadro, com bilhete próprio (o do quadro pequeno já foi gasto)
     fetch('/api/intercom/mini', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((c) => { if (c?.ativo) setMoldura(comParametros(c.url, { embutido: '1', lateral: '1', abrir: 'nova-conversa' })); })
+      .then((c) => { if (c?.ativo) setMoldura(comParametros(c.url, { embutido: '1', lateral: '1', tema: document.documentElement.classList.contains('dark') ? 'dark' : 'light', abrir: 'nova-conversa' })); })
       .catch(() => {});
   }, []);
 
@@ -309,7 +310,7 @@ export default function MiniAppEquipe({ recolhidaLateral = false, aoExpandirLate
           <iframe
             title="Chat da equipe"
             ref={iframeRef}
-            src={config.lateral ? comParametros(config.url, { embutido: '1', lateral: '1' }) : config.url}
+            src={config.lateral ? comParametros(config.url, { embutido: '1', lateral: '1', tema: temaInicial.current === 'dark' ? 'dark' : 'light' }) : config.url}
             sandbox={SANDBOX}
             allow="clipboard-write"
             loading="lazy"

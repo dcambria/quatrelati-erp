@@ -5,7 +5,7 @@ Sistema completo de gestao de pedidos mensais para o Laticinio Quatrelati, empre
 ## Producao
 
 **URL:** https://erp.laticinioquatrelati.com.br
-**Versao:** 1.12.0 (modo lateral do chat: tema, ações no cabeçalho e moldura grande, ligado por INTERCOM_MODO_LATERAL=1; 1.11.0: chat da equipe num cartão integrado ao menu, com alça de altura; 1.10.1: altura variável; 1.10.0: botão "Relatar problema", desligado sem RELATOS_TOKEN)
+**Versao:** 1.13.0 (chat da equipe vira botão flutuante à direita, sem rolagem lateral e com o menu inteiro de volta; 1.12.0: modo lateral do chat: tema, ações no cabeçalho e moldura grande, ligado por INTERCOM_MODO_LATERAL=1; 1.11.0: chat da equipe num cartão integrado ao menu, com alça de altura; 1.10.1: altura variável; 1.10.0: botão "Relatar problema", desligado sem RELATOS_TOKEN)
 
 ## Stack Tecnologica
 

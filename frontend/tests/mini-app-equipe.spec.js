@@ -1,5 +1,5 @@
 // =====================================================
-// Mini app de chat da equipe (bit-intercom) no menu lateral
+// Mini app de chat da equipe (bit-intercom): botão flutuante e painel à direita
 // API e painel do intercom simulados; rode com o app no ar na porta 3000.
 // =====================================================
 const path = require('path');
@@ -38,7 +38,9 @@ async function simular(page, { mini = true, motivo = null, lateral = false } = {
     return route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: `<body style="font-family:sans-serif;margin:0;padding:12px"><b id="t"></b><p>Painel compacto simulado</p>
+      body: `<body style="font-family:sans-serif;margin:0;padding:12px"><div style="min-width:320px"><b id="t"></b><p>Painel compacto simulado</p>
+        <p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px">canal-com-um-nome-muito-comprido-que-nao-pode-gerar-rolagem-lateral</p>
+        <div style="height:1400px">lista alta: força a barra de rolagem vertical do quadro</div></div>
         <script>
           document.getElementById('t').textContent = 'bilhete=' + new URLSearchParams(location.hash.slice(1)).get('bilhete');
           window.__recebidas = [];
@@ -51,178 +53,118 @@ async function simular(page, { mini = true, motivo = null, lateral = false } = {
   return estado;
 }
 
-const secao = (page) => page.locator('aside').getByRole('region', { name: 'Chat da equipe' });
+const botao = (page) => page.getByRole('button', { name: /^Chat da equipe/ });
+const painel = (page) => page.getByRole('region', { name: 'Chat da equipe', includeHidden: true });
+const abrir = async (page) => { await botao(page).click(); await expect(painel(page)).toBeVisible(); };
+const quadro = (page) => page.frameLocator('iframe[title="Chat da equipe"]').locator('body');
+// Sem rolagem lateral na página e dentro do quadro (a barra horizontal foi o defeito da 1.12.0)
+const semRolagemLateral = async (page) => {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect(await quadro(page).evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+};
 
-test.describe('Mini app de chat da equipe', () => {
-  test('desligado: nada aparece na lateral', async ({ page }) => {
+test.describe('Mini app de chat da equipe (flutuante)', () => {
+  test('desligado: nem botão nem painel', async ({ page }) => {
     await simular(page, { mini: false });
     await page.goto('/pedidos');
     await expect(page.locator('aside').getByText('Wilson Teste')).toBeVisible();
-    await expect(secao(page)).toHaveCount(0);
+    await expect(botao(page)).toHaveCount(0);
+    await expect(painel(page)).toHaveCount(0);
   });
 
-  test('a altura do chat acompanha o espaço livre da lateral, com mínimo de 320 px', async ({ page }) => {
+  test('o menu volta a ocupar a lateral inteira: nada de chat dentro dela, e Produtos continua à vista', async ({ page }) => {
     await simular(page);
-    await page.setViewportSize({ width: 1280, height: 1200 });
+    await page.setViewportSize({ width: 1280, height: 640 });
     await page.goto('/pedidos');
-    const iframe = secao(page).locator('iframe');
-    await expect(iframe).toBeVisible();
-    const alta = (await iframe.boundingBox()).height;
-    expect(alta).toBeGreaterThan(360); // o teto da altura fixa de antes: numa tela alta, o chat cresce além dele
-
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect.poll(async () => (await iframe.boundingBox()).height).toBeLessThan(alta);
-    expect((await iframe.boundingBox()).height).toBeGreaterThanOrEqual(220); // mínimo de 280 px do cartão, menos o cabeçalho "Equipe"
-
-    // O usuário continua à vista no pé da lateral
+    await abrir(page);
+    await expect(page.locator('aside iframe')).toHaveCount(0);
+    await expect(page.locator('aside').getByRole('link', { name: 'Produtos' })).toBeInViewport();
     await expect(page.locator('aside').getByRole('button', { name: 'Menu do usuário' })).toBeInViewport();
   });
 
-  test('o chat é um cartão separado do menu, com rótulo, cantos de 10 px e respiro de 16 px', async ({ page }) => {
-    await simular(page);
-    await page.setViewportSize({ width: 1280, height: 1000 });
+  test('fechado, o botão fica no canto inferior direito com o contador, e o painel segue montado', async ({ page }) => {
+    const estado = await simular(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/pedidos');
-    await expect(secao(page).getByText('Conversas', { exact: true })).toBeVisible();
-    const cartao = page.getByTestId('mini-equipe-cartao');
-    await expect(cartao).toBeVisible();
-    await expect(cartao).toHaveCSS('border-top-left-radius', '10px');
-    const lateral = await page.locator('aside').boundingBox();
-    const caixa = await cartao.boundingBox();
-    expect(Math.round(caixa.x - lateral.x)).toBe(16);
-    // O cabeçalho é uma linha só, igual a um item do menu: ícone, "Equipe" e o selo na ponta
-    const cab = secao(page).getByRole('button', { name: /Equipe/ });
-    expect((await cab.boundingBox()).height).toBeLessThan(60);
-    await expect(cab.getByTestId('mini-equipe-contador')).toHaveText('3');
+    await expect(botao(page)).toBeVisible();
+    await expect(botao(page).getByTestId('mini-equipe-contador')).toHaveText('3');
+    const b = await botao(page).boundingBox();
+    expect(Math.round(1280 - (b.x + b.width))).toBe(16);
+    expect(Math.round(800 - (b.y + b.height))).toBe(16);
+    await expect(painel(page)).toBeHidden();
+    expect(estado.chamadasMini).toBe(1); // o quadro carregou mesmo fechado, para o contador andar
   });
 
-  test('a lateral recolhida mostra um ponto sobre o ícone, e o painel não é recarregado', async ({ page }) => {
+  test('abrir e fechar não recarregam o quadro (o bilhete só vale uma vez)', async ({ page }) => {
     const estado = await simular(page);
     await page.goto('/pedidos');
     await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
     const antes = estado.chamadasMini;
-    await page.locator('aside').getByRole('button', { name: /Recolher|Expandir/ }).first().click();
-    await expect(page.getByTestId('mini-equipe-ponto')).toBeVisible();
-    await expect(page.getByTestId('mini-equipe-contador')).toBeHidden();
-    await page.locator('aside').getByRole('button', { name: /Recolher|Expandir/ }).first().click();
-    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
-    expect(estado.chamadasMini).toBe(antes); // o bilhete só vale uma vez
-  });
-
-  test('a alça ajusta a altura, guarda a escolha por usuário e o duplo clique volta ao automático', async ({ page }) => {
-    await simular(page);
-    await page.setViewportSize({ width: 1280, height: 1000 });
-    await page.goto('/pedidos');
-    const cartao = page.getByTestId('mini-equipe-cartao');
-    const alca = secao(page).getByRole('separator', { name: 'Ajustar a altura do chat' });
-    await expect(alca).toBeVisible();
-    const inicial = (await cartao.boundingBox()).height;
-
-    const caixa = await alca.boundingBox();
-    const x = caixa.x + caixa.width / 2;
-    const y = caixa.y + 4;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y + 60, { steps: 6 }); // para baixo: o chat encolhe
-    await page.mouse.up();
-    const menor = (await cartao.boundingBox()).height;
-    expect(menor).toBeLessThan(inicial - 40);
-    expect(await page.evaluate(() => localStorage.getItem('quatrelati_mini_equipe_altura_7'))).toBe(String(Math.round(menor)));
-
-    await page.reload();
-    await expect(cartao).toBeVisible();
-    await expect.poll(async () => Math.round((await cartao.boundingBox()).height)).toBe(Math.round(menor));
-
-    await secao(page).getByRole('separator', { name: 'Ajustar a altura do chat' }).dblclick();
-    await expect.poll(async () => (await cartao.boundingBox()).height).toBeGreaterThan(menor + 40);
-    expect(await page.evaluate(() => localStorage.getItem('quatrelati_mini_equipe_altura_7'))).toBeNull();
-  });
-
-  test('modo lateral: liga lateral=1, manda o tema depois do pronto e a cada troca, sem recarregar', async ({ page }) => {
-    const estado = await simular(page, { lateral: true });
-    await page.goto('/pedidos');
-    const iframe = secao(page).locator('iframe');
-    await expect(iframe).toHaveAttribute('src', /\/mini\?embutido=1&lateral=1&tema=light#bilhete=/);
-    const quadro = page.frameLocator('aside iframe').locator('body');
-    await expect.poll(() => quadro.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'claro', acento: '#D4A017' });
-    const antes = estado.chamadasMini;
-    await page.locator('aside').getByRole('button', { name: /Menu do usuário/ }).click();
-    await page.getByRole('menuitem', { name: /Modo Escuro/ }).click();
-    await expect.poll(() => quadro.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'escuro', acento: '#D4A017' });
+    await abrir(page);
+    await expect(quadro(page).getByText('bilhete=bilhete-de-teste')).toBeVisible();
+    await page.getByRole('button', { name: 'Fechar o chat' }).click();
+    await expect(painel(page)).toBeHidden();
+    await abrir(page);
     expect(estado.chamadasMini).toBe(antes);
-    await expect(iframe).toHaveAttribute('src', /&tema=light#bilhete=/); // a URL não muda com o tema
-  });
-
-  test('modo lateral: os botões do cabeçalho mandam buscar e nova-conversa ao painel', async ({ page }) => {
-    await simular(page, { lateral: true });
-    await page.goto('/pedidos');
-    const quadro = page.frameLocator('aside iframe').locator('body');
-    await secao(page).getByRole('button', { name: 'Buscar nas conversas' }).click();
-    await secao(page).getByRole('button', { name: 'Nova conversa' }).click();
-    const recebidas = () => quadro.evaluate(() => window.__recebidas);
-    await expect.poll(recebidas).toContainEqual({ origem: 'erp', acao: 'buscar' });
-    await expect.poll(recebidas).toContainEqual({ origem: 'erp', acao: 'nova-conversa' });
-  });
-
-  test('modo lateral: abrir-moldura abre a moldura grande com bilhete novo; fechar manda abrir-canal', async ({ page }) => {
-    const estado = await simular(page, { lateral: true });
-    await page.goto('/pedidos');
-    const pequeno = page.frameLocator('aside iframe').locator('body');
     await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
-    const antes = estado.chamadasApiMini;
-    await pequeno.evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
-    const dialogo = page.getByRole('dialog', { name: 'Nova conversa' });
-    await expect(dialogo).toBeVisible();
-    await expect(dialogo.locator('iframe')).toHaveAttribute('src', /embutido=1&lateral=1&tema=light&abrir=nova-conversa#bilhete=/);
-    expect(estado.chamadasApiMini).toBe(antes + 1);
-
-    const canal = '0b6f6f66-1d34-4c1e-9f0a-2f6f2f0d9a11';
-    await dialogo.frameLocator('iframe').locator('body').evaluate((_, c) => parent.postMessage({ origem: 'bit-intercom', estado: 'fechar-moldura', canal: c }, '*'), canal);
-    await expect(dialogo).toHaveCount(0);
-    await expect.poll(() => pequeno.evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', acao: 'abrir-canal', canal });
   });
 
-  test('modo lateral: canal que não é uuid não é repassado, e Esc fecha a moldura', async ({ page }) => {
-    await simular(page, { lateral: true });
+  test('Esc fecha o painel e devolve o foco ao botão', async ({ page }) => {
+    await simular(page);
     await page.goto('/pedidos');
-    const pequeno = page.frameLocator('aside iframe').locator('body');
-    await pequeno.evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
-    const dialogo = page.getByRole('dialog', { name: 'Nova conversa' });
-    await expect(dialogo).toBeVisible();
+    await abrir(page);
     await page.keyboard.press('Escape');
-    await expect(dialogo).toHaveCount(0);
-    await pequeno.evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
-    await dialogo.frameLocator('iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'fechar-moldura', canal: '<script>' }, '*'));
-    await expect(dialogo).toHaveCount(0);
-    const recebidas = await pequeno.evaluate(() => window.__recebidas);
-    expect(recebidas.some((m) => m.acao === 'abrir-canal')).toBe(false);
+    await expect(painel(page)).toBeHidden();
+    await expect(botao(page)).toBeFocused();
   });
 
-  test('sem o modo lateral nada muda: sem lateral=1, sem botões e sem mensagens ao painel', async ({ page }) => {
+  for (const [largura, altura, tema] of [[1440, 900, 'claro'], [1280, 720, 'escuro'], [1024, 600, 'claro'], [820, 700, 'escuro'], [390, 844, 'claro'], [360, 640, 'escuro']]) {
+    test(`sem rolagem lateral e dentro da tela: ${largura}x${altura}, tema ${tema}`, async ({ page }) => {
+      await simular(page);
+      if (tema === 'escuro') await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+      await page.setViewportSize({ width: largura, height: altura });
+      await page.goto('/produtos'); // Produtos não tem rolagem lateral própria (a lista de Pedidos passa 33 px no celular, com ou sem o chat)
+      await abrir(page);
+      await expect(quadro(page).getByText('bilhete=bilhete-de-teste')).toBeVisible();
+      const caixa = await painel(page).boundingBox();
+      expect(caixa.x).toBeGreaterThanOrEqual(0);
+      expect(caixa.y).toBeGreaterThanOrEqual(0);
+      expect(caixa.x + caixa.width).toBeLessThanOrEqual(largura);
+      expect(caixa.y + caixa.height).toBeLessThanOrEqual(altura);
+      if (largura >= 640) expect(Math.round(caixa.width)).toBe(400); // com folga para os 320 px mínimos do painel e a barra de rolagem
+      else expect(Math.round(caixa.width)).toBe(largura); // celular: tela cheia
+      const quadroCaixa = await painel(page).locator('iframe').boundingBox();
+      expect(quadroCaixa.width).toBeGreaterThanOrEqual(334); // 320 úteis + barra de rolagem de 14 px
+      await semRolagemLateral(page);
+      if (process.env.CAPTURA_FLUT) await page.screenshot({ path: `${process.env.CAPTURA_FLUT}-${largura}x${altura}-${tema}.png` });
+    });
+  }
+
+  test('o botão não cobre o último item da página: o conteúdo ganha respiro embaixo', async ({ page }) => {
     await simular(page);
+    await page.setViewportSize({ width: 1280, height: 700 });
     await page.goto('/pedidos');
-    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
-    await expect(secao(page).locator('iframe')).toHaveAttribute('src', /\/mini\?embutido=1#bilhete=/);
-    await expect(secao(page).getByRole('button', { name: 'Nova conversa' })).toHaveCount(0);
-    await page.waitForTimeout(300);
-    expect(await page.frameLocator('aside iframe').locator('body').evaluate(() => window.__recebidas)).toEqual([]);
+    const pb = await page.locator('main').evaluate((m) => parseFloat(getComputedStyle(m).paddingBottom));
+    expect(pb).toBeGreaterThanOrEqual(72); // botão de 56 px + 16 px de margem
   });
 
-  test('ligado: o painel aparece no menu, com o tema e o contador de não lidas', async ({ page }) => {
+  test('guarda antiga: a altura e o aberto da alça/lateral são apagados do navegador', async ({ page }) => {
     await simular(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('quatrelati_mini_equipe_altura_7', '420');
+      localStorage.setItem('quatrelati_mini_equipe_aberto', 'false');
+    });
     await page.goto('/pedidos');
-    await expect(secao(page)).toBeVisible();
-    const iframe = secao(page).locator('iframe');
-    await expect(iframe).toHaveAttribute('src', /\/mini\?embutido=1#bilhete=/);
-    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
-    await expect(page.frameLocator('aside iframe').getByText('bilhete=bilhete-de-teste')).toBeVisible();
-    if (process.env.CAPTURA) await page.screenshot({ path: process.env.CAPTURA });
+    await expect(botao(page)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => [localStorage.getItem('quatrelati_mini_equipe_altura_7'), localStorage.getItem('quatrelati_mini_equipe_aberto')])).toEqual([null, null]);
   });
 
-  test('pessoa que ainda não entrou no intercom vê a orientação, sem painel', async ({ page }) => {
+  test('pessoa que ainda não entrou no intercom vê a orientação, sem quadro', async ({ page }) => {
     await simular(page, { mini: false, motivo: 'primeiro_acesso' });
     await page.goto('/pedidos');
-    await expect(secao(page)).toContainText('entre uma vez no bit-intercom');
-    await expect(secao(page).locator('iframe')).toHaveCount(0);
+    await abrir(page);
+    await expect(painel(page)).toContainText('entre uma vez no bit-intercom');
+    await expect(painel(page).locator('iframe')).toHaveCount(0);
   });
 
   test('mensagem de outra origem é ignorada', async ({ page }) => {
@@ -234,7 +176,7 @@ test.describe('Mini app de chat da equipe', () => {
     await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
   });
 
-  test('trocar o tema do ERP não recarrega o painel (o bilhete só vale uma vez)', async ({ page }) => {
+  test('trocar o tema do ERP não recarrega o painel', async ({ page }) => {
     const estado = await simular(page);
     await page.goto('/pedidos');
     await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
@@ -251,26 +193,82 @@ test.describe('Mini app de chat da equipe', () => {
     await page.goto('/pedidos');
     await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
     const antes = estado.chamadasApiMini;
-    const aviso = () => page.evaluate(() => window.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'bilhete_invalido' }, '*'));
     // postMessage da própria página tem outra origem e é ignorado: o aviso só vale vindo do painel
-    await aviso();
+    await page.evaluate(() => window.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'bilhete_invalido' }, '*'));
     await page.waitForTimeout(300);
     expect(estado.chamadasApiMini).toBe(antes);
-    await page.frameLocator('aside iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'bilhete_invalido' }, '*'));
+    await quadro(page).evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'bilhete_invalido' }, '*'));
     await expect.poll(() => estado.chamadasApiMini).toBe(antes + 1);
-    await page.frameLocator('aside iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'sessao_encerrada' }, '*'));
-    await expect(secao(page).getByRole('status')).toContainText('Recarregue a página');
+    await quadro(page).evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'sem-sessao', motivo: 'sessao_encerrada' }, '*'));
+    await abrir(page);
+    await expect(painel(page).getByRole('status')).toContainText('Recarregue a página');
     expect(estado.chamadasApiMini).toBe(antes + 1);
   });
 
-  test('recolher esconde o painel mas o contador continua', async ({ page }) => {
+  test('modo lateral: liga lateral=1 e o tema da pessoa na URL, manda o tema depois do pronto e a cada troca, sem recarregar', async ({ page }) => {
+    const estado = await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    const iframe = painel(page).locator('iframe');
+    await expect(iframe).toHaveAttribute('src', /\/mini\?embutido=1&lateral=1&tema=light#bilhete=/);
+    await expect.poll(() => quadro(page).evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'claro', acento: '#D4A017' });
+    const antes = estado.chamadasMini;
+    await page.locator('aside').getByRole('button', { name: /Menu do usuário/ }).click();
+    await page.getByRole('menuitem', { name: /Modo Escuro/ }).click();
+    await expect.poll(() => quadro(page).evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', estado: 'tema', tema: 'escuro', acento: '#D4A017' });
+    expect(estado.chamadasMini).toBe(antes);
+    await expect(iframe).toHaveAttribute('src', /&tema=light#bilhete=/); // a URL não muda com o tema
+  });
+
+  test('modo lateral: os botões do cabeçalho mandam buscar e nova-conversa ao painel', async ({ page }) => {
+    await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    await abrir(page);
+    await painel(page).getByRole('button', { name: 'Buscar nas conversas' }).click();
+    await painel(page).getByRole('button', { name: 'Nova conversa' }).click();
+    const recebidas = () => quadro(page).evaluate(() => window.__recebidas);
+    await expect.poll(recebidas).toContainEqual({ origem: 'erp', acao: 'buscar' });
+    await expect.poll(recebidas).toContainEqual({ origem: 'erp', acao: 'nova-conversa' });
+  });
+
+  test('modo lateral: abrir-moldura abre a moldura grande com bilhete novo; fechar manda abrir-canal', async ({ page }) => {
+    const estado = await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
+    const antes = estado.chamadasApiMini;
+    await quadro(page).evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
+    const dialogo = page.getByRole('dialog', { name: 'Nova conversa' });
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.locator('iframe')).toHaveAttribute('src', /embutido=1&lateral=1&tema=light&abrir=nova-conversa#bilhete=/);
+    expect(estado.chamadasApiMini).toBe(antes + 1);
+    const canal = '0b6f6f66-1d34-4c1e-9f0a-2f6f2f0d9a11';
+    await dialogo.frameLocator('iframe').locator('body').evaluate((_, c) => parent.postMessage({ origem: 'bit-intercom', estado: 'fechar-moldura', canal: c }, '*'), canal);
+    await expect(dialogo).toHaveCount(0);
+    await expect.poll(() => quadro(page).evaluate(() => window.__recebidas)).toContainEqual({ origem: 'erp', acao: 'abrir-canal', canal });
+  });
+
+  test('modo lateral: canal que não é uuid não é repassado, e Esc fecha a moldura', async ({ page }) => {
+    await simular(page, { lateral: true });
+    await page.goto('/pedidos');
+    await quadro(page).evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
+    const dialogo = page.getByRole('dialog', { name: 'Nova conversa' });
+    await expect(dialogo).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialogo).toHaveCount(0);
+    await quadro(page).evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'abrir-moldura', acao: 'nova-conversa' }, '*'));
+    await dialogo.frameLocator('iframe').locator('body').evaluate(() => parent.postMessage({ origem: 'bit-intercom', estado: 'fechar-moldura', canal: '<script>' }, '*'));
+    await expect(dialogo).toHaveCount(0);
+    const recebidas = await quadro(page).evaluate(() => window.__recebidas);
+    expect(recebidas.some((m) => m.acao === 'abrir-canal')).toBe(false);
+  });
+
+  test('sem o modo lateral nada muda: sem lateral=1, sem botões e sem mensagens ao painel', async ({ page }) => {
     await simular(page);
     await page.goto('/pedidos');
-    await expect(secao(page).locator('iframe')).toBeVisible();
-    await secao(page).getByRole('button', { name: /Equipe/ }).click();
-    await expect(secao(page).locator('iframe')).toBeHidden();
     await expect(page.getByTestId('mini-equipe-contador')).toHaveText('3');
-    await page.reload();
-    await expect(secao(page).locator('iframe')).toBeHidden();
+    await abrir(page);
+    await expect(painel(page).locator('iframe')).toHaveAttribute('src', /\/mini\?embutido=1#bilhete=/);
+    await expect(painel(page).getByRole('button', { name: 'Nova conversa' })).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(await quadro(page).evaluate(() => window.__recebidas)).toEqual([]);
   });
 });

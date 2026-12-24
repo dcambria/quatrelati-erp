@@ -252,11 +252,8 @@ export default function MiniAppEquipe() {
           className="fixed inset-0 z-[70] flex items-center justify-center bg-gray-900/60 p-4"
           onMouseDown={(e) => { if (e.target === e.currentTarget) setMoldura(null); }}
         >
-          <div role="dialog" aria-modal="true" aria-label="Nova conversa" className="relative flex flex-col w-full max-w-3xl h-[80vh] overflow-hidden rounded-2xl border border-blue-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl">
-            <button type="button" onClick={() => setMoldura(null)} aria-label="Fechar" title="Fechar"
-              className="absolute top-3 right-3 z-10 p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
-              <X className="w-5 h-5" />
-            </button>
+          <div role="dialog" aria-modal="true" aria-label="Nova conversa" className="flex flex-col w-full max-w-3xl h-[80vh] overflow-hidden rounded-2xl border border-blue-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl">
+            {/* Sem botão de fechar do ERP: o painel já traz o dele e avisa por fechar-moldura (Esc e o véu também fecham) */}
             <iframe
               ref={molduraRef}
               title="Nova conversa"

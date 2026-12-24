@@ -148,6 +148,31 @@ test.describe('Mini app de chat da equipe (flutuante)', () => {
     expect(pb).toBeGreaterThanOrEqual(72); // botão de 56 px + 16 px de margem
   });
 
+  for (const [rota, api, chave, linha] of [
+    ['/produtos', /\/api\/produtos(\?.*)?$/, 'produtos', (i) => ({ id: i + 1, nome: `Produto ${i + 1}`, descricao: 'Queijo', peso_caixa_kg: 12, preco_padrao: 30, ativo: true })],
+    ['/clientes', /\/api\/clientes(\?.*)?$/, 'clientes', (i) => ({ id: i + 1, nome: `Cliente ${i + 1}`, cidade: 'Itapeva', estado: 'SP', ativo: true, total_pedidos: 3, valor_total_pedidos: 100 })],
+  ]) {
+    test(`fechado, o botão não cobre nenhuma ação no fim da lista cheia de ${chave}`, async ({ page }) => {
+      await simular(page);
+      await page.route(api, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ [chave]: Array.from({ length: 40 }, (_, i) => linha(i)) }) }));
+      await page.setViewportSize({ width: 1280, height: 700 });
+      await page.goto(rota);
+      await expect(botao(page)).toBeVisible();
+      await expect(painel(page)).toBeHidden(); // nasce fechado
+      await expect(page.getByText(/(Produto|Cliente) 40$/).first()).toBeAttached(); // a lista cheia renderizou
+      expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForTimeout(400);
+      const b = await botao(page).boundingBox();
+      const cobertos = await page.evaluate((r) => [...document.querySelectorAll('main a, main button, main input, main select, main [role="button"]')]
+        .map((e) => ({ e, c: e.getBoundingClientRect() }))
+        .filter(({ c }) => c.width > 0 && c.height > 0 && c.bottom > 0 && c.top < window.innerHeight)
+        .filter(({ c }) => c.left < r.x + r.width && c.right > r.x && c.top < r.y + r.height && c.bottom > r.y)
+        .map(({ e }) => `${e.tagName.toLowerCase()} ${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30)}`), b);
+      expect(cobertos, `o botão cobre: ${cobertos.join(' | ')}`).toEqual([]);
+    });
+  }
+
   test('guarda antiga: a altura e o aberto da alça/lateral são apagados do navegador', async ({ page }) => {
     await simular(page);
     await page.addInitScript(() => {

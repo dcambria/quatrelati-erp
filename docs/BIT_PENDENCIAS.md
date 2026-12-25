@@ -38,6 +38,19 @@ Plano aprovado pelo Daniel em 10/12/2026 (plano de trabalho em `docs/plano-login
 
 ## Abertas
 
+- [ ] **Preflight do GitHub reprova toda PR: o Playwright não instala no Ubuntu 26.04**
+      Relatado pelo bit-infra em 24/12/2026, ao conferir a PR #45: o check "Preflight" do `.github/workflows/ci.yml` cai no passo `npx playwright install --with-deps chromium` com "Playwright does not support chromium on ubuntu26.04-x64", antes de qualquer teste. Os runs da main (78ba931 e 500afba) também estão em failure, então o GitHub não confere nenhum código do ERP. A conferência real é o `./preflight.sh` local, que passou na 1.13.0.
+      Medido: 24/12/2026, run 51546415909 (commit 91b86ee) lido no GitHub: falha ao instalar o navegador, com o Playwright 1.57.0 e `runs-on: ubuntu-latest`.
+      Em uma frase: o check vermelho do GitHub não testa nada, e o conserto é fixar o runner em ubuntu-24.04 ou subir o Playwright para uma versão que suporte o 26.04.
+      Decisão pedida: só executar; escolher entre as duas saídas é do executor, com preferência pela mais simples que volte a rodar o preflight no GitHub.
+      Se nada for feito: toda PR nova segue vermelha sem ter rodado teste, o time se acostuma a ignorar o check e uma falha real passa despercebida.
+      O que muda: o `.github/workflows/ci.yml` (versão do runner) ou a versão do Playwright em `frontend/package.json`; o `preflight.sh`, o código do ERP e o deploy ficam intactos.
+      Feito quando: uma PR de teste mostra o check "Preflight" do GitHub verde, com o Chromium instalado e os testes rodando.
+      Origem do prazo: perguntado ao Daniel em 25/12/2026 ("hoje").
+      **Dono: Daniel Cambría** (executor: Dani BIT-AI).
+      **Tipo: obra · Estimativa: 1h · Prazo: 2026-12-25 · Início: 2026-12-25**
+      **Impacto: 1 · Urgência: 1 · Tendência: 2 · Esforço: 1 · Confiança: média**
+      **Espera: execução · Sintoma: dá · Aconteceu: sim · Reversível: sim · Risco: baixo**
 - [/] **15 · Mini app de chat da equipe no menu lateral do ERP, via bit-intercom**
       Pedido do Daniel em 16/12/2026, na sessão quatrelati-erp: "implemente o mini painel do bit-intercom na lateral do erp para que a equipe possa se comunicar a partir do multi tenant do bit-intercom. ficarao wilson, cida, daniel e fabricio no tenant da Laticinio Quatrelati". Depois de ver três abordagens no playground `docs/playground-mini-painel-intercom.html`, ele escolheu outra: "quero o mini app igual do bit-pendencias, integrado no menu da esquerda" (na área vazia entre o menu e o usuário) e "Compacte modo escuro/claro e sair no menu do usuario". Os e-mails de Wilson, Cida e Fabricio já existem no bit-auth (resposta do Daniel).
       Medido: 16/12/2026, lendo `~/bit-apps/bit-intercom/docs/BIT_PENDENCIAS.md`: o multi-tenant do bit-intercom (17tr6jhb8x2) ainda não está no ar, com prazo de 21 a 23/12; o messenger existente (`messenger/`) é o widget de visitante, e o chat da equipe só existe no painel completo.
